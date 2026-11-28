@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Titulo extends Model
+{
+    use SoftDeletes;
+
+    protected $table = 'titulos';
+
+    // Estados del título (los mismos nombres los usan Laura y Jose Daniel)
+    public const ESTADO_EN_EXISTENCIA = 'en_existencia';
+    public const ESTADO_EN_IP = 'en_ip';
+    public const ESTADO_PAGADO_NO_ENTREGADO = 'pagado_no_entregado';
+    public const ESTADO_ENTREGADO = 'entregado';
+    public const ESTADO_ANULADO = 'anulado';
+
+    // El estado NO se puede modificar desde el formulario: lo cambian los movimientos.
+    protected $fillable = [
+        'numero', 'expediente', 'beneficiario_id', 'municipio_id', 'tipo_titulo_id',
+        'aldea', 'area_has', 'fecha_incoado', 'fecha_emision', 'valor_tierra', 'gastos_admon',
+        'ubicacion_fisica', 'observaciones',
+        'reg_prop_numero', 'reg_prop_tomo', 'reg_prop_fecha',
+        'ina_numero', 'ina_lista', 'ina_rollo', 'ina_fecha',
+    ];
+
+    protected $attributes = ['estado' => self::ESTADO_EN_EXISTENCIA];
+
+    protected function casts(): array
+    {
+        return [
+            'area_has' => 'decimal:6',
+            'valor_tierra' => 'decimal:2',
+            'gastos_admon' => 'decimal:2',
+            'fecha_incoado' => 'date:Y-m-d',
+            'fecha_emision' => 'date:Y-m-d',
+            'reg_prop_fecha' => 'date:Y-m-d',
+            'ina_fecha' => 'date:Y-m-d',
+        ];
+    }
+
+    public function beneficiario(): BelongsTo
+    {
+        return $this->belongsTo(Beneficiario::class)->withTrashed();
+    }
+
+    public function municipio(): BelongsTo
+    {
+        return $this->belongsTo(Municipio::class);
+    }
+
+    public function tipoTitulo(): BelongsTo
+    {
+        return $this->belongsTo(TipoTitulo::class);
+    }
+
+    public function getTotalAttribute(): float
+    {
+        return round((float) $this->valor_tierra + (float) $this->gastos_admon, 2);
+    }
+
+    public function scopeFiltrar(Builder $query, array $f): Builder
+    {
+        return $query
+            ->when(filled($f['buscar'] ?? null), function ($q) use ($f) {
+                $t = $f['buscar'];
+
+                $q->where(function ($q) use ($t) {
+                    $q->where('expediente', 'like', "%{$t}%")
+                        ->orWhereHas('beneficiario', fn ($b) => $b
+                            ->where('nombre', 'like', "%{$t}%")
+                            ->orWhere('identidad', 'like', "%{$t}%"));
+                });
+            })
+            ->when(filled($f['expediente'] ?? null), fn ($q) => $q->where('expediente', 'like', "%{$f['expediente']}%"))
+            ->when($f['municipio_id'] ?? null, fn ($q, $v) => $q->where('municipio_id', $v))
+            ->when($f['tipo_titulo_id'] ?? null, fn ($q, $v) => $q->where('tipo_titulo_id', $v))
+            ->when($f['estado'] ?? null, fn ($q, $v) => $q->where('estado', $v))
+            ->when($f['anio'] ?? null, fn ($q, $v) => $q->whereYear('fecha_emision', $v))
+            ->when($f['desde'] ?? null, fn ($q, $v) => $q->whereDate('fecha_emision', '>=', $v))
+            ->when($f['hasta'] ?? null, fn ($q, $v) => $q->whereDate('fecha_emision', '<=', $v));
+    }
+}
