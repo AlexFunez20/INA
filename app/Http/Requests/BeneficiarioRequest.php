@@ -1,0 +1,35 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class BeneficiarioRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->exists('tipo') && $this->input('tipo') === null) {
+            $this->merge(['tipo' => 'persona']);
+        }
+    }
+
+    public function rules(): array
+    {
+        $req = $this->isMethod('post') ? 'required' : 'sometimes';
+
+        return [
+            'nombre' => [$req, 'string', 'max:200'],
+            'identidad' => ['nullable', 'string', 'max:30'],
+            'sexo' => ['nullable', Rule::in(['masculino', 'femenino'])],
+            'telefono' => ['nullable', 'string', 'max:30'],
+            'direccion' => ['nullable', 'string', 'max:255'],
+            'tipo' => ['nullable', Rule::in(['persona', 'empresa_campesina'])],
+        ];
+    }
+}

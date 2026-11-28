@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\AnularTituloRequest;
+use App\Http\Requests\TituloRequest;
+use App\Http\Resources\TituloResource;
+use App\Models\Titulo;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+class TituloController extends Controller
+{
+    use ApiResponse;
+
+    private const RELACIONES = ['beneficiario', 'municipio', 'tipoTitulo'];
+
+    public function index(Request $request): JsonResponse
+    {
+        $titulos = Titulo::with(self::RELACIONES)
+            ->filtrar($this->filtros($request))
+            ->orderByDesc('id')
+            ->paginate(min(max($request->integer('per_page', 15), 1), 100));
+
+        return $this->paginated($titulos, TituloResource::class);
+    }
+
+    public function existencias(Request $request): JsonResponse
+    {
+        $base = Titulo::where('estado', Titulo::ESTADO_EN_EXISTENCIA)
+            ->filtrar($this->filtros($request, incluirEstado: false));
+
+        $totales = (clone $base)->toBase()->selectRaw(
+            'COUNT(*) as cantidad,
+             COALESCE(SUM(area_has), 0) as area_has,
+             COALESCE(SUM(valor_tierra), 0) as valor_tierra,
+             COALESCE(SUM(gastos_admon), 0) as gastos_admon'
+        )->first();
+
+        $titulos = $base->with(self::RELACIONES)
+            ->orderByDesc('id')
+            ->paginate(min(max($request->integer('per_page', 15), 1), 100));
+
+        return $this->paginated($titulos, TituloResource::class, ['totales' => $totales]);
+    }
+
+    public function store(TituloRequest $request): JsonResponse
+    {
+        $titulo = Titulo::create($request->validated());
+
+        return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título registrado.', 201);
+    }
+
+    public function show(Titulo $titulo): JsonResponse
+    {
+        return $this->success(new TituloResource($titulo->load(self::RELACIONES)));
+    }
+
+    public function update(TituloRequest $request, Titulo $titulo): JsonResponse
+    {
+        $titulo->update($request->validated());
+
+        return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título actualizado.');
+    }
+
+    public function anular(AnularTituloRequest $request, Titulo $titulo): JsonResponse
+    {
+        $actualizados = Titulo::whereKey($titulo->getKey())
+            ->where('estado', '!=', Titulo::ESTADO_ANULADO)
+            ->update([
+                'estado' => Titulo::ESTADO_ANULADO,
+                'motivo_anulacion' => $request->validated('motivo'),
+            ]);
+
+        if ($actualizados === 0) {
+            return $this->error('El título ya está anulado.', 422);
+        }
+
+        return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título anulado.');
+    }
+
+    private function filtros(Request $request, bool $incluirEstado = true): array
+    {
+        $rules = [
+            'buscar' => ['nullable', 'string'],
+            'expediente' => ['nullable', 'string'],
+            'municipio_id' => ['nullable', 'integer', 'min:1'],
+            'tipo_titulo_id' => ['nullable', 'integer', 'min:1'],
+            'anio' => ['nullable', 'integer', 'between:1,9999'],
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d'],
+        ];
+
+        if ($incluirEstado) {
+            $rules['estado'] = ['nullable', 'string'];
+        }
+
+        return $request->validate($rules);
+    }
+}
