@@ -26,10 +26,19 @@ class BeneficiarioRequest extends FormRequest
         return [
             'nombre' => [$req, 'string', 'max:200'],
             'identidad' => ['nullable', 'string', 'max:30'],
+            'rtn' => ['nullable', 'string', 'max:20', 'regex:/^[0-9\-]+$/'],
             'sexo' => ['nullable', Rule::in(['masculino', 'femenino'])],
             'telefono' => ['nullable', 'string', 'max:30'],
             'direccion' => ['nullable', 'string', 'max:255'],
             'tipo' => ['nullable', Rule::in(['persona', 'empresa_campesina'])],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'rtn.regex' => 'El RTN solo puede llevar números y guiones.',
+            'rtn.max' => 'El RTN no puede tener más de 20 caracteres.',
         ];
     }
 }

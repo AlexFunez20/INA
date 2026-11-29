@@ -10,7 +10,7 @@ class Beneficiario extends Model
 {
     use SoftDeletes;
 
-    protected $fillable = ['nombre', 'identidad', 'sexo', 'telefono', 'direccion', 'tipo'];
+    protected $fillable = ['nombre', 'identidad', 'rtn', 'sexo', 'telefono', 'direccion', 'tipo'];
 
     public function titulos(): HasMany
     {
