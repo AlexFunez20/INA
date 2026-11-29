@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Builder;
 
 class Abono extends Model
 {
@@ -49,5 +50,26 @@ class Abono extends Model
     public function orden(): BelongsTo
     {
         return $this->belongsTo(OrdenIngreso::class, 'orden_ingreso_id')->withTrashed();
+    }
+
+    /** Filtros del libro diario: año, rango de fechas, estado (activo o anulado) y búsqueda por recibo, nombre, identidad o RTN. */
+    public function scopeLibroDiario(Builder $query, array $f): Builder
+    {
+        return $query
+            ->when($f['anio'] ?? null, fn ($q, $v) => $q->whereYear('fecha', $v))
+            ->when($f['desde'] ?? null, fn ($q, $v) => $q->whereDate('fecha', '>=', $v))
+            ->when($f['hasta'] ?? null, fn ($q, $v) => $q->whereDate('fecha', '<=', $v))
+            ->when($f['estado'] ?? null, fn ($q, $v) => $q->where('estado', $v))
+            ->when(filled($f['buscar'] ?? null), function ($q) use ($f) {
+                $t = $f['buscar'];
+
+                $q->where(function ($q) use ($t) {
+                    $q->where('numero_recibo', 'like', "%{$t}%")
+                        ->orWhereHas('orden.titulo.beneficiario', fn ($b) => $b
+                            ->where('nombre', 'like', "%{$t}%")
+                            ->orWhere('identidad', 'like', "%{$t}%")
+                            ->orWhere('rtn', 'like', "%{$t}%"));
+                });
+            });
     }
 }
