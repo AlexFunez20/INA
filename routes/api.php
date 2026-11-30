@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BeneficiarioController;
 use App\Http\Controllers\Api\V1\BoletaController;
 use App\Http\Controllers\Api\V1\CatalogoController;
+use App\Http\Controllers\Api\V1\CatalogoMantenimientoController;
 use App\Http\Controllers\Api\V1\CuentaBancariaController;
 use App\Http\Controllers\Api\V1\DeudaController;
 use App\Http\Controllers\Api\V1\EstadoCuentaController;
@@ -14,21 +15,13 @@ use App\Http\Controllers\Api\V1\OrdenIngresoController;
 use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Support\Facades\Route;
 
-/*
-|--------------------------------------------------------------------------
-| Rutas públicas: solo comprobar que la API responde e iniciar sesión.
-|--------------------------------------------------------------------------
-*/
+//Rutas Publicas
 Route::get('/ping', fn () => response()->json(['ok' => true, 'message' => 'API INA funcionando']));
 
-// Máximo 5 intentos por minuto. No existe ruta de registro: la administradora la crea el seeder.
+// Máximo 5 intentos por minuto. 
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-/*
-|--------------------------------------------------------------------------
-| Todo lo demás exige haber iniciado sesión (Authorization: Bearer <token>).
-|--------------------------------------------------------------------------
-*/
+
 Route::middleware('auth:sanctum')->group(function () {
 
     // Sesión de la administradora
@@ -39,6 +32,17 @@ Route::middleware('auth:sanctum')->group(function () {
     // Catálogos y títulos (Alex)
     Route::get('municipios', [CatalogoController::class, 'municipios']);
     Route::get('tipos-titulo', [CatalogoController::class, 'tiposTitulo']);
+
+    // Mantenimiento de catálogos: municipios, tipos de título, aldeas y ubicaciones físicas
+    Route::get('catalogos/formas-pago', [CatalogoMantenimientoController::class, 'formasPago']);
+    Route::prefix('catalogos')
+        ->where(['catalogo' => 'municipios|tipos-titulo|aldeas|ubicaciones-fisicas'])
+        ->group(function () {
+            Route::get('{catalogo}', [CatalogoMantenimientoController::class, 'index']);
+            Route::post('{catalogo}', [CatalogoMantenimientoController::class, 'store']);
+            Route::put('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'update'])->whereNumber('id');
+            Route::delete('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'destroy'])->whereNumber('id');
+        });
 
     Route::apiResource('beneficiarios', BeneficiarioController::class);
     Route::get('titulos/existencias', [TituloController::class, 'existencias']);
