@@ -10,7 +10,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             CatalogosSeeder::class,
-            // Jose Daniel agrega aquí el seeder de la administradora.
+            AdministradoraSeeder::class,
             CuentasBancariasSeeder::class,
         ]);
     }
