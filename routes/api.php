@@ -8,13 +8,14 @@ use App\Http\Controllers\Api\V1\CatalogoController;
 use App\Http\Controllers\Api\V1\CatalogoMantenimientoController;
 use App\Http\Controllers\Api\V1\CuentaBancariaController;
 use App\Http\Controllers\Api\V1\DeudaController;
+use App\Http\Controllers\Api\V1\DocumentoPdfController;
 use App\Http\Controllers\Api\V1\EstadoCuentaController;
 use App\Http\Controllers\Api\V1\InstitutoPropiedadController;
 use App\Http\Controllers\Api\V1\LibroDiarioController;
 use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\OrdenIngresoController;
-use App\Http\Controllers\Api\V1\TituloController;
 use App\Http\Controllers\Api\V1\PanelController;
+use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -38,7 +39,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::put('auth/password', [AuthController::class, 'cambiarPassword']);
-    
+
     // Panel de resumen
     Route::get('panel', [PanelController::class, 'index']);
 
@@ -79,6 +80,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('ordenes-ingreso/{orden}', [OrdenIngresoController::class, 'show']);
     Route::patch('ordenes-ingreso/{orden}/anular', [OrdenIngresoController::class, 'anular']);
     Route::get('ordenes-ingreso/{orden}/boleta', [BoletaController::class, 'show']);
+
+    // PDF de la boleta y de la tarjeta de control de pago (con encabezado institucional)
+    Route::get('ordenes-ingreso/{orden}/boleta-pdf', [DocumentoPdfController::class, 'boleta']);
+    Route::get('ordenes-ingreso/{orden}/tarjeta-pdf', [DocumentoPdfController::class, 'tarjeta']);
 
     Route::get('ordenes-ingreso/{orden}/abonos', [AbonoController::class, 'index']);
     Route::post('ordenes-ingreso/{orden}/abonos', [AbonoController::class, 'store']);
