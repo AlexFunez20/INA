@@ -9,19 +9,28 @@ use App\Http\Controllers\Api\V1\CatalogoMantenimientoController;
 use App\Http\Controllers\Api\V1\CuentaBancariaController;
 use App\Http\Controllers\Api\V1\DeudaController;
 use App\Http\Controllers\Api\V1\EstadoCuentaController;
+use App\Http\Controllers\Api\V1\InstitutoPropiedadController;
 use App\Http\Controllers\Api\V1\LibroDiarioController;
 use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\OrdenIngresoController;
 use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Support\Facades\Route;
 
-//Rutas Publicas
+/*
+|--------------------------------------------------------------------------
+| Rutas públicas
+|--------------------------------------------------------------------------
+*/
 Route::get('/ping', fn () => response()->json(['ok' => true, 'message' => 'API INA funcionando']));
 
-// Máximo 5 intentos por minuto. 
+// Máximo 5 intentos por minuto. No existe ruta de registro: la administradora la crea el seeder.
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
 
-
+/*
+|--------------------------------------------------------------------------
+| Autorizacion necesaria
+|--------------------------------------------------------------------------
+*/
 Route::middleware('auth:sanctum')->group(function () {
 
     // Sesión de la administradora
@@ -48,6 +57,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('titulos/existencias', [TituloController::class, 'existencias']);
     Route::patch('titulos/{titulo}/anular', [TituloController::class, 'anular']);
     Route::apiResource('titulos', TituloController::class)->except('destroy');
+
+    // Instituto de la Propiedad: envío, títulos que están allá y retorno
+    Route::get('ip/envios', [InstitutoPropiedadController::class, 'envios']);
+    Route::post('ip/envios', [InstitutoPropiedadController::class, 'enviar']);
+    Route::get('ip/envios/{envio}', [InstitutoPropiedadController::class, 'envio']);
+    Route::get('ip/titulos', [InstitutoPropiedadController::class, 'titulosEnIp']);
+    Route::post('ip/retornos', [InstitutoPropiedadController::class, 'retornar']);
+    Route::get('titulos/{titulo}/historial-ip', [InstitutoPropiedadController::class, 'historial']);
 
     // Órdenes de ingreso, abonos, cuentas de la boleta y deuda (Laura)
     Route::get('cuentas-bancarias', [CuentaBancariaController::class, 'index']);
