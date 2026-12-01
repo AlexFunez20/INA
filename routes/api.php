@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\OrdenIngresoController;
 use App\Http\Controllers\Api\V1\PanelController;
 use App\Http\Controllers\Api\V1\ReporteController;
+use App\Http\Controllers\Api\V1\RespaldoController;
 use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Support\Facades\Route;
 
@@ -120,4 +121,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('historial', [HistorialController::class, 'index']);
     Route::get('historial/{modelo}/{id}', [HistorialController::class, 'registro'])
         ->where(['modelo' => 'titulo|beneficiario|orden_ingreso|abono|envio_ip|envio_ip_titulo', 'id' => '[0-9]+']);
+
+    // Copias de seguridad de la base de datos (req. 48)
+    Route::get('respaldos', [RespaldoController::class, 'index']);
+    Route::post('respaldos', [RespaldoController::class, 'store']);
+    Route::get('respaldos/{archivo}', [RespaldoController::class, 'descargar'])
+        ->where('archivo', 'respaldo_[0-9]{8}_[0-9]{6}\.sql\.gz');
 });
