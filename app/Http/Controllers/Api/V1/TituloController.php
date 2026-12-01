@@ -10,6 +10,7 @@ use App\Models\Titulo;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class TituloController extends Controller
 {
@@ -67,14 +68,23 @@ class TituloController extends Controller
 
     public function anular(AnularTituloRequest $request, Titulo $titulo): JsonResponse
     {
-        $actualizados = Titulo::whereKey($titulo->getKey())
-            ->where('estado', '!=', Titulo::ESTADO_ANULADO)
-            ->update([
+        // Se trabaja con el modelo (no con un update masivo) para que la anulación quede en el historial de cambios.
+        $anulado = DB::transaction(function () use ($request, $titulo) {
+            $titulo = Titulo::lockForUpdate()->findOrFail($titulo->id);
+
+            if ($titulo->estado === Titulo::ESTADO_ANULADO) {
+                return false;
+            }
+
+            $titulo->forceFill([
                 'estado' => Titulo::ESTADO_ANULADO,
                 'motivo_anulacion' => $request->validated('motivo'),
-            ]);
+            ])->save();
 
-        if ($actualizados === 0) {
+            return true;
+        });
+
+        if (! $anulado) {
             return $this->error('El título ya está anulado.', 422);
         }
 

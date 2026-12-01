@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\CuentaBancariaController;
 use App\Http\Controllers\Api\V1\DeudaController;
 use App\Http\Controllers\Api\V1\DocumentoPdfController;
 use App\Http\Controllers\Api\V1\EstadoCuentaController;
+use App\Http\Controllers\Api\V1\HistorialController;
 use App\Http\Controllers\Api\V1\ImportacionController;
 use App\Http\Controllers\Api\V1\InstitutoPropiedadController;
 use App\Http\Controllers\Api\V1\LibroDiarioController;
@@ -114,4 +115,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Importación del Excel del INA (req. 39)
     Route::post('importaciones/inventario/previsualizar', [ImportacionController::class, 'previsualizar']);
     Route::post('importaciones/inventario/confirmar', [ImportacionController::class, 'confirmar']);
+
+    // Historial de cambios (req. 40): solo lectura
+    Route::get('historial', [HistorialController::class, 'index']);
+    Route::get('historial/{modelo}/{id}', [HistorialController::class, 'registro'])
+        ->where(['modelo' => 'titulo|beneficiario|orden_ingreso|abono|envio_ip|envio_ip_titulo', 'id' => '[0-9]+']);
 });

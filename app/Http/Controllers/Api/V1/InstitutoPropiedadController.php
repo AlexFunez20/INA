@@ -60,7 +60,8 @@ class InstitutoPropiedadController extends Controller
                 $envio->titulos()->create(['titulo_id' => $id]);
             }
 
-            Titulo::whereIn('id', $ids)->update(['estado' => Titulo::ESTADO_EN_IP]);
+            // Uno por uno (no un update masivo) para que cada cambio de estado quede en el historial.
+            $titulos->each(fn (Titulo $t) => $t->forceFill(['estado' => Titulo::ESTADO_EN_IP])->save());
 
             return $envio;
         });
@@ -106,7 +107,7 @@ class InstitutoPropiedadController extends Controller
                 ]);
             }
 
-            Titulo::whereIn('id', $ids)->update(['estado' => Titulo::ESTADO_EN_EXISTENCIA]);
+            Titulo::whereIn('id', $ids)->get()->each(fn (Titulo $t) => $t->forceFill(['estado' => Titulo::ESTADO_EN_EXISTENCIA])->save());
 
             return $abiertos->count();
         });

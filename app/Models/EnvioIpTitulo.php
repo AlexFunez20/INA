@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RegistraHistorial;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class EnvioIpTitulo extends Model
 {
+    use RegistraHistorial;
+
     protected $table = 'envio_ip_titulos';
 
     protected $fillable = ['envio_ip_id', 'titulo_id', 'fecha_retorno', 'observaciones_retorno'];
