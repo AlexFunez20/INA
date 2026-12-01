@@ -177,6 +177,9 @@ class OrdenIngreso extends Model
         if ($nuevo !== $this->estado) {
             $this->forceFill(['estado' => $nuevo])->save();
         }
+
+        // Si la orden quedó pagada (o dejó de estarlo al anular un abono), el estado guardado del título se actualiza.
+        Titulo::lockForUpdate()->find($this->titulo_id)?->sincronizarEstadoPago();
     }
 
     //Filtros//

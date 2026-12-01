@@ -19,8 +19,8 @@ use Illuminate\Validation\ValidationException;
  * Títulos que se envían al Instituto de la Propiedad (IP) para su inscripción y regresan después.
  * Corresponde a la hoja "Títulos en Tegus" del Excel del INA.
  *
- *  - Al enviar, el título pasa de "en existencia" a "en el IP".
- *  - Al regresar, vuelve a "en existencia".
+ *  - Al enviar, el título pasa de "en existencia" (o "pagado no entregado") a "en el IP".
+ *  - Al regresar, vuelve a "pagado no entregado" si su orden de ingreso ya está pagada y a "en existencia" si no.
  * El estado del título solo lo cambian estas operaciones, nunca el formulario del título.
  */
 class InstitutoPropiedadController extends Controller
@@ -35,7 +35,7 @@ class InstitutoPropiedadController extends Controller
         Titulo::ESTADO_ANULADO => 'anulado',
     ];
 
-    // Registra el envío de uno o varios títulos. Solo se pueden enviar los que están en existencia.
+    // Registra el envío de uno o varios títulos. Solo se pueden enviar los que están en las oficinas (en existencia o pagados no entregados).
     public function enviar(EnvioIpRequest $request): JsonResponse
     {
         $datos = $request->validated();
@@ -45,7 +45,7 @@ class InstitutoPropiedadController extends Controller
             $titulos = Titulo::whereIn('id', $ids)->lockForUpdate()->get();
 
             $errores = $titulos
-                ->where('estado', '!=', Titulo::ESTADO_EN_EXISTENCIA)
+                ->reject(fn (Titulo $t) => in_array($t->estado, [Titulo::ESTADO_EN_EXISTENCIA, Titulo::ESTADO_PAGADO_NO_ENTREGADO], true))
                 ->map(fn (Titulo $t) => "El expediente {$t->expediente} está ".(self::ESTADOS[$t->estado] ?? $t->estado).' y no se puede enviar.')
                 ->values()
                 ->all();
@@ -69,7 +69,7 @@ class InstitutoPropiedadController extends Controller
         return $this->success($this->presentarEnvio($envio->load('titulos.titulo.beneficiario', 'titulos.titulo.municipio')), 'Envío registrado.', 201);
     }
 
-    // Registra que uno o varios títulos regresaron del IP. Vuelven a quedar en existencia. 
+    // Registra que uno o varios títulos regresaron del IP. Vuelven a quedar en existencia, o pagados no entregados si ya se pagó la orden.
     public function retornar(RetornoIpRequest $request): JsonResponse
     {
         $datos = $request->validated();
@@ -107,7 +107,8 @@ class InstitutoPropiedadController extends Controller
                 ]);
             }
 
-            Titulo::whereIn('id', $ids)->get()->each(fn (Titulo $t) => $t->forceFill(['estado' => Titulo::ESTADO_EN_EXISTENCIA])->save());
+            // Un solo cambio de estado por título (y una sola fila en el historial): el que le toca según el pago.
+            Titulo::whereIn('id', $ids)->get()->each(fn (Titulo $t) => $t->forceFill(['estado' => $t->estadoSegunPago()])->save());
 
             return $abiertos->count();
         });

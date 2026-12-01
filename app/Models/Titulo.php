@@ -60,6 +60,36 @@ class Titulo extends Model
         return $this->belongsTo(TipoTitulo::class);
     }
 
+    /**
+     * Estado que le toca al título cuando está en las oficinas del INA: "pagado no entregado" si tiene una
+     * orden de ingreso pagada (vigente) y "en existencia" si no. Las órdenes anuladas no cuentan.
+     */
+    public function estadoSegunPago(): string
+    {
+        $pagado = OrdenIngreso::where('titulo_id', $this->id)
+            ->where('estado', OrdenIngreso::ESTADO_PAGADA)
+            ->exists();
+
+        return $pagado ? self::ESTADO_PAGADO_NO_ENTREGADO : self::ESTADO_EN_EXISTENCIA;
+    }
+
+    /**
+     * Guarda el estado según el pago. Solo toca los títulos que están en las oficinas: uno que está en el IP,
+     * entregado o anulado conserva su estado (el del IP se resuelve al registrar el retorno).
+     */
+    public function sincronizarEstadoPago(): void
+    {
+        if (! in_array($this->estado, [self::ESTADO_EN_EXISTENCIA, self::ESTADO_PAGADO_NO_ENTREGADO], true)) {
+            return;
+        }
+
+        $nuevo = $this->estadoSegunPago();
+
+        if ($nuevo !== $this->estado) {
+            $this->forceFill(['estado' => $nuevo])->save();
+        }
+    }
+
     public function getTotalAttribute(): float
     {
         return round((float) $this->valor_tierra + (float) $this->gastos_admon, 2);
