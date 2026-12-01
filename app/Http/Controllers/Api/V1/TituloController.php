@@ -10,6 +10,8 @@ use App\Models\Titulo;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class TituloController extends Controller
 {
@@ -44,6 +46,28 @@ class TituloController extends Controller
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 
         return $this->paginated($titulos, TituloResource::class, ['totales' => $totales]);
+    }
+
+    public function pagadosNoEntregados(Request $request): JsonResponse
+    {
+        $conOrdenes = Schema::hasTable('ordenes_ingreso');
+        $titulos = Titulo::with(self::RELACIONES)
+            ->where(function ($query) use ($conOrdenes) {
+                $query->where('estado', Titulo::ESTADO_PAGADO_NO_ENTREGADO);
+
+                if ($conOrdenes) {
+                    $query->orWhere(fn ($q) => $q->where('estado', Titulo::ESTADO_EN_EXISTENCIA)
+                        ->whereExists(DB::table('ordenes_ingreso')->selectRaw('1')
+                            ->whereColumn('ordenes_ingreso.titulo_id', 'titulos.id')
+                            ->where('ordenes_ingreso.estado', 'pagada')
+                            ->whereNull('ordenes_ingreso.deleted_at')));
+                }
+            })
+            ->filtrar($this->filtros($request, incluirEstado: false))
+            ->orderByDesc('id')
+            ->paginate(min(max($request->integer('per_page', 15), 1), 100));
+
+        return $this->paginated($titulos, TituloResource::class);
     }
 
     public function store(TituloRequest $request): JsonResponse

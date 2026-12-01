@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\BeneficiarioController;
 use App\Http\Controllers\Api\V1\CatalogoController;
+use App\Http\Controllers\Api\V1\MovimientoInventarioController;
 use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,5 +16,9 @@ Route::get('tipos-titulo', [CatalogoController::class, 'tiposTitulo']);
 
 Route::apiResource('beneficiarios', BeneficiarioController::class);
 Route::get('titulos/existencias', [TituloController::class, 'existencias']);
+Route::get('titulos/pagados-no-entregados', [TituloController::class, 'pagadosNoEntregados']);
+Route::post('inventario/entradas', [MovimientoInventarioController::class, 'entrada']);
+Route::post('inventario/entregas', [MovimientoInventarioController::class, 'entrega']);
+Route::get('inventario/movimientos', [MovimientoInventarioController::class, 'index']);
 Route::patch('titulos/{titulo}/anular', [TituloController::class, 'anular']);
 Route::apiResource('titulos', TituloController::class)->except('destroy');
