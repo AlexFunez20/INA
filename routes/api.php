@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\CuentaBancariaController;
 use App\Http\Controllers\Api\V1\DeudaController;
 use App\Http\Controllers\Api\V1\DocumentoPdfController;
 use App\Http\Controllers\Api\V1\EstadoCuentaController;
+use App\Http\Controllers\Api\V1\ImportacionController;
 use App\Http\Controllers\Api\V1\InstitutoPropiedadController;
 use App\Http\Controllers\Api\V1\LibroDiarioController;
 use App\Http\Controllers\Api\V1\MoraController;
@@ -109,4 +110,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get('{reporte}/pdf', [ReporteController::class, 'pdf']);
             Route::get('{reporte}/excel', [ReporteController::class, 'excel']);
         });
+
+    // Importación del Excel del INA (req. 39)
+    Route::post('importaciones/inventario/previsualizar', [ImportacionController::class, 'previsualizar']);
+    Route::post('importaciones/inventario/confirmar', [ImportacionController::class, 'confirmar']);
 });
