@@ -1,0 +1,2117 @@
+{
+    "info": {
+        "name": "API INA - Sistema de Títulos",
+        "description": "Colección de la API del INA. Ejecuta primero Sesión > Iniciar sesión.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "auth": {
+        "type": "bearer",
+        "bearer": [
+            {
+                "key": "token",
+                "value": "{{token}}",
+                "type": "string"
+            }
+        ]
+    },
+    "variable": [
+        {
+            "key": "base_url",
+            "value": "http://localhost:8000/api/v1"
+        },
+        {
+            "key": "token",
+            "value": ""
+        },
+        {
+            "key": "beneficiario_id",
+            "value": "1"
+        },
+        {
+            "key": "titulo_id",
+            "value": "1"
+        },
+        {
+            "key": "envio_id",
+            "value": "1"
+        },
+        {
+            "key": "orden_id",
+            "value": "1"
+        },
+        {
+            "key": "abono_id",
+            "value": "1"
+        },
+        {
+            "key": "respaldo_archivo",
+            "value": "respaldo_20260101_020000.sql.gz"
+        },
+        {
+            "key": "token_importacion",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Sesión",
+            "item": [
+                {
+                    "name": "Ping",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ping",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ping"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        }
+                    }
+                },
+                {
+                    "name": "Iniciar sesión",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/login",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "login"
+                            ]
+                        },
+                        "auth": {
+                            "type": "noauth"
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"email\": \"admin@ina.hn\",\n    \"password\": \"su-contraseña\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.token) { pm.collectionVariables.set('token', j.data.token); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Datos de la sesión",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/me",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "me"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Cerrar sesión",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/logout",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "logout"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Cambiar contraseña",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/auth/password",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "auth",
+                                "password"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"password_actual\": \"actual\",\n    \"password\": \"nueva-contraseña\",\n    \"password_confirmation\": \"nueva-contraseña\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Panel",
+            "item": [
+                {
+                    "name": "Panel de resumen",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/panel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "panel"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Catálogos",
+            "item": [
+                {
+                    "name": "Municipios (lista simple)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/municipios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "municipios"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Tipos de título (lista simple)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/tipos-titulo",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "tipos-titulo"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Formas de pago y tipos de cuota",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalogos/formas-pago",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalogos",
+                                "formas-pago"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Listar catálogo",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalogos/municipios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalogos",
+                                "municipios"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Crear en catálogo",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalogos/aldeas",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalogos",
+                                "aldeas"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nombre\": \"Aldea Nueva\",\n    \"municipio_id\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Editar en catálogo",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalogos/aldeas/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalogos",
+                                "aldeas",
+                                "1"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nombre\": \"Aldea Nueva 2\",\n    \"municipio_id\": 1\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Eliminar de catálogo",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/catalogos/aldeas/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "catalogos",
+                                "aldeas",
+                                "1"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Beneficiarios",
+            "item": [
+                {
+                    "name": "Listar beneficiarios",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Crear beneficiario",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nombre\": \"Ana López\",\n    \"identidad\": \"0101-1990-00002\",\n    \"rtn\": \"01011990000021\",\n    \"sexo\": \"femenino\",\n    \"telefono\": \"9999-0000\",\n    \"direccion\": \"Col. Centro\",\n    \"tipo\": \"persona\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.id) { pm.collectionVariables.set('beneficiario_id', j.data.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ver beneficiario",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios/{{beneficiario_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios",
+                                "{{beneficiario_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Editar beneficiario",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios/{{beneficiario_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios",
+                                "{{beneficiario_id}}"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"telefono\": \"8888-1111\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Eliminar beneficiario",
+                    "request": {
+                        "method": "DELETE",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios/{{beneficiario_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios",
+                                "{{beneficiario_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Estado de cuenta",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/beneficiarios/{{beneficiario_id}}/estado-cuenta",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "beneficiarios",
+                                "{{beneficiario_id}}",
+                                "estado-cuenta"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Títulos",
+            "item": [
+                {
+                    "name": "Listar títulos",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Existencias",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos/existencias",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos",
+                                "existencias"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Crear título",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"expediente\": \"EXP-001\",\n    \"beneficiario_id\": 1,\n    \"municipio_id\": 1,\n    \"tipo_titulo_id\": 1,\n    \"aldea\": \"Aldea Nueva\",\n    \"area_has\": 2.5,\n    \"fecha_incoado\": \"2020-03-10\",\n    \"fecha_emision\": \"2021-05-20\",\n    \"valor_tierra\": 1000,\n    \"gastos_admon\": 200,\n    \"ubicacion_fisica\": \"Archivo A\",\n    \"observaciones\": null,\n    \"reg_prop_numero\": \"123\",\n    \"reg_prop_tomo\": \"5\",\n    \"reg_prop_fecha\": \"2021-06-01\",\n    \"ina_numero\": \"88\",\n    \"ina_lista\": \"3\",\n    \"ina_rollo\": \"2\",\n    \"ina_fecha\": \"2021-05-25\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.id) { pm.collectionVariables.set('titulo_id', j.data.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ver título",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos/{{titulo_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos",
+                                "{{titulo_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Editar título",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos/{{titulo_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos",
+                                "{{titulo_id}}"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"ubicacion_fisica\": \"Archivo B\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Anular título",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos/{{titulo_id}}/anular",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos",
+                                "{{titulo_id}}",
+                                "anular"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"motivo\": \"Registrado por error\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Instituto de la Propiedad",
+            "item": [
+                {
+                    "name": "Enviar títulos al IP",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ip/envios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ip",
+                                "envios"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"fecha\": \"2026-12-01\",\n    \"referencia\": \"OF-2026-014\",\n    \"responsable\": \"Laura Berganza\",\n    \"observaciones\": null,\n    \"titulos\": [\n        1,\n        2\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.id) { pm.collectionVariables.set('envio_id', j.data.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Listar envíos",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ip/envios",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ip",
+                                "envios"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Ver envío",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ip/envios/{{envio_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ip",
+                                "envios",
+                                "{{envio_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Títulos que están en el IP",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ip/titulos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ip",
+                                "titulos"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Registrar retorno",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ip/retornos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ip",
+                                "retornos"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"fecha\": \"2026-12-05\",\n    \"observaciones\": null,\n    \"titulos\": [\n        1\n    ]\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Historial de IP de un título",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/titulos/{{titulo_id}}/historial-ip",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "titulos",
+                                "{{titulo_id}}",
+                                "historial-ip"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Cobros",
+            "item": [
+                {
+                    "name": "Cuentas bancarias",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cuentas-bancarias",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cuentas-bancarias"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Editar cuenta bancaria",
+                    "request": {
+                        "method": "PUT",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/cuentas-bancarias/1",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "cuentas-bancarias",
+                                "1"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"nombre\": \"Fondo de Tierras\",\n    \"numero_cuenta\": \"11-222-33\",\n    \"banco\": \"BANADESA\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Listar órdenes de ingreso",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Crear orden de ingreso",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"numero\": \"OI-001\",\n    \"fecha\": \"2026-12-01\",\n    \"titulo_id\": 1,\n    \"valor_tierra\": 1000,\n    \"gastos_admon\": 200,\n    \"otros_ingresos\": 0,\n    \"forma_pago\": \"contado\",\n    \"num_cuotas\": null,\n    \"tipo_cuota\": null,\n    \"observaciones\": null\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.id) { pm.collectionVariables.set('orden_id', j.data.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Ver orden de ingreso",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Anular orden",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/anular",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "anular"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"motivo\": \"Error de digitación\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                },
+                {
+                    "name": "Boleta (datos)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/boleta",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "boleta"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Boleta (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/boleta-pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "boleta-pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Tarjeta de control de pago (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/tarjeta-pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "tarjeta-pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Listar abonos de una orden",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/abonos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "abonos"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Registrar abono",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/ordenes-ingreso/{{orden_id}}/abonos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "ordenes-ingreso",
+                                "{{orden_id}}",
+                                "abonos"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"numero_recibo\": \"R-1\",\n    \"fecha\": \"2026-12-02\",\n    \"valor_tierra\": 400,\n    \"gastos_admon\": 0,\n    \"otros_ingresos\": 0,\n    \"forma_pago\": \"efectivo\",\n    \"descripcion\": \"Primer abono\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.id) { pm.collectionVariables.set('abono_id', j.data.id); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Anular abono",
+                    "request": {
+                        "method": "PATCH",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/abonos/{{abono_id}}/anular",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "abonos",
+                                "{{abono_id}}",
+                                "anular"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"motivo\": \"Recibo mal digitado\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Deuda y mora",
+            "item": [
+                {
+                    "name": "Deuda total",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/deuda/total",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "deuda",
+                                "total"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Deuda por municipio",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/deuda/por-municipio",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "deuda",
+                                "por-municipio"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Deuda por tipo de título",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/deuda/por-tipo",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "deuda",
+                                "por-tipo"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Libro diario",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/libro-diario",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "libro-diario"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Mora por orden",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/mora",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "mora"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Mora por antigüedad",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/mora/antiguedad",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "mora",
+                                "antiguedad"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Saldos a fecha de corte",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/saldos-corte",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "saldos-corte"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Reportes",
+            "item": [
+                {
+                    "name": "Reporte existencias (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/existencias",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "existencias"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte existencias (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/existencias/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "existencias",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte existencias (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/existencias/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "existencias",
+                                "excel"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte ordenes (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/ordenes",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "ordenes"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte ordenes (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/ordenes/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "ordenes",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte ordenes (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/ordenes/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "ordenes",
+                                "excel"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte abonos (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/abonos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "abonos"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte abonos (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/abonos/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "abonos",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte abonos (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/abonos/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "abonos",
+                                "excel"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-municipio (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-municipio",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-municipio"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-municipio (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-municipio/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-municipio",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-municipio (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-municipio/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-municipio",
+                                "excel"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-tipo (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-tipo",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-tipo"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-tipo (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-tipo/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-tipo",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte deuda-tipo (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/deuda-tipo/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "deuda-tipo",
+                                "excel"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte mora-antiguedad (JSON)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/mora-antiguedad",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "mora-antiguedad"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte mora-antiguedad (PDF)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/mora-antiguedad/pdf",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "mora-antiguedad",
+                                "pdf"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Reporte mora-antiguedad (Excel)",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/reportes/mora-antiguedad/excel",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "reportes",
+                                "mora-antiguedad",
+                                "excel"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Importación",
+            "item": [
+                {
+                    "name": "Previsualizar Excel",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/importaciones/inventario/previsualizar",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "importaciones",
+                                "inventario",
+                                "previsualizar"
+                            ]
+                        },
+                        "body": {
+                            "mode": "formdata",
+                            "formdata": [
+                                {
+                                    "key": "archivo",
+                                    "type": "file",
+                                    "src": []
+                                },
+                                {
+                                    "key": "hoja",
+                                    "type": "text",
+                                    "value": "",
+                                    "disabled": true
+                                }
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.token) { pm.collectionVariables.set('token_importacion', j.data.token); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Confirmar importación",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            },
+                            {
+                                "key": "Content-Type",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/importaciones/inventario/confirmar",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "importaciones",
+                                "inventario",
+                                "confirmar"
+                            ]
+                        },
+                        "body": {
+                            "mode": "raw",
+                            "raw": "{\n    \"token\": \"{{token_importacion}}\"\n}",
+                            "options": {
+                                "raw": {
+                                    "language": "json"
+                                }
+                            }
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Historial de cambios",
+            "item": [
+                {
+                    "name": "Historial general",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/historial",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "historial"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Historial de un registro",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/historial/titulo/{{titulo_id}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "historial",
+                                "titulo",
+                                "{{titulo_id}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        },
+        {
+            "name": "Respaldos",
+            "item": [
+                {
+                    "name": "Listar copias",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/respaldos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "respaldos"
+                            ]
+                        }
+                    }
+                },
+                {
+                    "name": "Crear copia ahora",
+                    "request": {
+                        "method": "POST",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/respaldos",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "respaldos"
+                            ]
+                        }
+                    },
+                    "event": [
+                        {
+                            "listen": "test",
+                            "script": {
+                                "type": "text/javascript",
+                                "exec": [
+                                    "const j = pm.response.json();",
+                                    "if (j.data && j.data.archivo) { pm.collectionVariables.set('respaldo_archivo', j.data.archivo); }"
+                                ]
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Descargar copia",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "Accept",
+                                "value": "application/json"
+                            }
+                        ],
+                        "url": {
+                            "raw": "{{base_url}}/respaldos/{{respaldo_archivo}}",
+                            "host": [
+                                "{{base_url}}"
+                            ],
+                            "path": [
+                                "respaldos",
+                                "{{respaldo_archivo}}"
+                            ]
+                        }
+                    }
+                }
+            ]
+        }
+    ]
+}
