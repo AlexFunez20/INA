@@ -13,8 +13,28 @@ class TituloRequest extends FormRequest
         return true;
     }
 
+    /** Los datos de inscripción y del registro interno se pueden mandar anidados, igual que como los devuelve la API. */
+    private const GRUPOS_REGISTRO = [
+        'registro_propiedad' => ['numero' => 'reg_prop_numero', 'tomo' => 'reg_prop_tomo', 'fecha' => 'reg_prop_fecha'],
+        'registro_ina' => ['numero' => 'ina_numero', 'lista' => 'ina_lista', 'rollo' => 'ina_rollo', 'fecha' => 'ina_fecha'],
+    ];
+
     protected function prepareForValidation(): void
     {
+        foreach (self::GRUPOS_REGISTRO as $grupo => $campos) {
+            $datos = $this->input($grupo);
+
+            if (! is_array($datos)) {
+                continue;
+            }
+
+            foreach ($campos as $clave => $campo) {
+                if (array_key_exists($clave, $datos)) {
+                    $this->merge([$campo => $datos[$clave]]);
+                }
+            }
+        }
+
         foreach (['area_has', 'valor_tierra', 'gastos_admon'] as $field) {
             if ($this->exists($field) && $this->input($field) === null) {
                 $this->merge([$field => 0]);
