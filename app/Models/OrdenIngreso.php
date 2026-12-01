@@ -176,6 +176,8 @@ class OrdenIngreso extends Model
         if ($nuevo !== $this->estado) {
             $this->forceFill(['estado' => $nuevo])->save();
         }
+
+        Titulo::lockForUpdate()->find($this->titulo_id)?->sincronizarEstadoPago();
     }
 
     //Filtros//
