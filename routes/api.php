@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\V1\LibroDiarioController;
 use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\OrdenIngresoController;
 use App\Http\Controllers\Api\V1\PanelController;
+use App\Http\Controllers\Api\V1\ReporteController;
 use App\Http\Controllers\Api\V1\TituloController;
 use Illuminate\Support\Facades\Route;
 
@@ -99,4 +100,13 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('mora', [MoraController::class, 'index']);
     Route::get('mora/antiguedad', [MoraController::class, 'antiguedad']);
     Route::get('saldos-corte', [MoraController::class, 'saldosCorte']);
+
+    // Reportes exportables: ver en JSON, descargar en PDF o en Excel
+    Route::prefix('reportes')
+        ->where(['reporte' => 'existencias|ordenes|abonos|deuda-municipio|deuda-tipo|mora-antiguedad'])
+        ->group(function () {
+            Route::get('{reporte}', [ReporteController::class, 'datos']);
+            Route::get('{reporte}/pdf', [ReporteController::class, 'pdf']);
+            Route::get('{reporte}/excel', [ReporteController::class, 'excel']);
+        });
 });
