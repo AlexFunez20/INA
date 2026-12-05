@@ -39,7 +39,8 @@ class ImportacionController extends Controller
             return $this->error($e->getMessage(), 422);
         }
 
-        $analisis = $this->servicio->analizar($filas, $nombreHoja);
+        $prueba = app()->environment('local') && $request->boolean('modo_prueba');
+        $analisis = $this->servicio->analizar($filas, $nombreHoja, $prueba);
         $resultado = $analisis['resultado'];
 
         $resultado['token'] = null;
@@ -50,6 +51,7 @@ class ImportacionController extends Controller
         }
 
         $mensaje = match (true) {
+            $prueba && $resultado['puede_confirmar'] => 'Carga de prueba disponible. Revisa los avisos. Las filas con errores se omitirán.',
             $resultado['resumen']['con_errores'] > 0 => 'El archivo tiene filas con errores. Corrígelas en el Excel y súbelo otra vez; no se cargó nada.',
             ! $resultado['puede_confirmar'] => 'No hay títulos nuevos para cargar.',
             default => 'Archivo revisado sin errores. Confirma para cargar los datos.',
@@ -81,6 +83,6 @@ class ImportacionController extends Controller
 
     private function llave(string $token): string
     {
-        return "importacion:inventario:{$token}";
+        return "importacion:inventario:".auth()->id().":".request()->attributes->get("regional_id").":{$token}";
     }
 }

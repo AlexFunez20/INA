@@ -29,7 +29,7 @@ class ImportacionInventarioService
     /** Municipios y tipos que ya existen, cargados una vez por operación: [modelo => [clave => id]]. */
     private array $catalogos = [];
 
-    public function analizar(array $hoja, ?string $nombreHoja = null): array
+    public function analizar(array $hoja, ?string $nombreHoja = null, bool $prueba = false): array
     {
         $this->catalogos = [];
         $columnas = $this->indicesDeColumnas();
@@ -41,8 +41,10 @@ class ImportacionInventarioService
         $errores = [];
         $yaExistentes = [];
         $vistos = [];
+        $avisos = [];
         $leidas = 0;
         $subtotales = 0;
+        $encabezados = 0;
 
         for ($i = $inicio; $i < count($hoja); $i++) {
             $fila = $hoja[$i];
@@ -55,6 +57,11 @@ class ImportacionInventarioService
                 continue; // fila en blanco o de relleno
             }
 
+            if ($this->esEncabezadoRepetido($fila, $columnas, $expediente)) {
+                $encabezados++;
+                continue;
+            }
+
             if ($this->esSubtotal($nombre) || $this->esSubtotal($expediente)) {
                 $subtotales++;
 
@@ -62,22 +69,27 @@ class ImportacionInventarioService
             }
 
             $leidas++;
-            [$datos, $fallas] = $this->leerFila($fila, $columnas);
+            [$datos, $fallas, $avisosFila] = $this->leerFila($fila, $columnas, $prueba);
 
             if ($expediente !== null) {
                 $k = $this->clave($expediente);
 
                 if (isset($vistos[$k])) {
-                    $fallas[] = "El expediente {$expediente} está repetido en el archivo (también en la fila {$vistos[$k]}).";
+                    $avisosFila[] = "Expediente repetido en el archivo (también en la fila {$vistos[$k]}).";
                 } else {
                     $vistos[$k] = $nFila;
                 }
 
                 if (! $fallas && isset($existentes[$k])) {
+                    $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => ['El expediente ya estaba en la base y se omitirá.']];
                     $yaExistentes[] = ['fila' => $nFila, 'expediente' => $expediente];
 
                     continue;
                 }
+            }
+
+            if ($avisosFila) {
+                $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => $avisosFila];
             }
 
             if ($fallas) {
@@ -90,9 +102,14 @@ class ImportacionInventarioService
             $validas[] = $datos;
         }
 
+        $resultado = $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja, $encabezados);
+        if ($prueba) {
+            $resultado['puede_confirmar'] = $validas !== [];
+        }
+
         return [
             'filas' => $validas,
-            'resultado' => $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja),
+            'resultado' => $resultado + ['avisos' => $avisos, 'modo_prueba' => $prueba],
         ];
     }
 
@@ -156,7 +173,6 @@ class ImportacionInventarioService
                     'ina_fecha' => $f['ina_fecha'],
                 ]);
 
-                $existentes[$this->clave($f['expediente'])] = true;
                 $creados['titulos']++;
             }
 
@@ -166,11 +182,25 @@ class ImportacionInventarioService
 
     /* ---------------------------------------------------------------- lectura de una fila */
 
-    /** @return array{0: array, 1: array<int, string>} datos normalizados y lista de errores */
-    private function leerFila(array $fila, array $c): array
+    /** @return array{0: array, 1: array<int, string>, 2: array<int, string>} datos normalizados, errores y avisos */
+    private function leerFila(array $fila, array $c, bool $prueba): array
     {
         $fallas = [];
+        $avisos = [];
         $get = fn (string $campo) => $fila[$c[$campo]] ?? null;
+        $leerFecha = function (string $campo, string $etiqueta) use ($get, $prueba, &$avisos, &$fallas): ?string {
+            $problemas = [];
+            $fecha = $this->fecha($get($campo), $etiqueta, $problemas);
+            if ($problemas) {
+                if ($prueba) {
+                    $avisos[] = $problemas[0].' Se guardará vacía en la carga de prueba.';
+                } else {
+                    $fallas[] = $problemas[0];
+                }
+            }
+
+            return $fecha;
+        };
 
         $nombre = $this->texto($get('nombre'));
         $expediente = $this->texto($get('expediente'));
@@ -189,7 +219,8 @@ class ImportacionInventarioService
         }
 
         if ($municipio === null) {
-            $fallas[] = 'Falta el municipio.';
+            $municipio = 'Sin municipio asignado';
+            $avisos[] = 'Falta el municipio. Se guardará como Sin municipio asignado.';
         }
 
         $datos = [
@@ -199,31 +230,39 @@ class ImportacionInventarioService
             'municipio' => $municipio,
             'aldea' => $this->limitar($this->texto($get('aldea')), 150, 'La ubicación (aldea)', $fallas),
             'area_has' => $this->decimal($get('area_has'), 'El área (Has)', $fallas, 6),
-            'fecha_incoado' => $this->fecha($get('fecha_incoado'), 'La fecha de incoación', $fallas),
-            'fecha_emision' => $this->fecha($get('fecha_emision'), 'La fecha de emisión', $fallas),
+            'fecha_incoado' => $leerFecha('fecha_incoado', 'La fecha de incoación'),
+            'fecha_emision' => $leerFecha('fecha_emision', 'La fecha de emisión'),
             'valor_tierra' => $this->decimal($get('valor_tierra'), 'El valor de la tierra', $fallas, 2),
             'gastos_admon' => $this->decimal($get('gastos_admon'), 'Los gastos administrativos', $fallas, 2),
             'reg_prop_numero' => $this->limitar($this->texto($get('reg_prop_numero')), 50, 'El número del Registro de la Propiedad', $fallas),
             'reg_prop_tomo' => $this->limitar($this->texto($get('reg_prop_tomo')), 50, 'El tomo del Registro de la Propiedad', $fallas),
-            'reg_prop_fecha' => $this->fecha($get('reg_prop_fecha'), 'La fecha del Registro de la Propiedad', $fallas),
+            'reg_prop_fecha' => $leerFecha('reg_prop_fecha', 'La fecha del Registro de la Propiedad'),
             'ina_numero' => $this->limitar($this->texto($get('ina_numero')), 50, 'El número del registro INA', $fallas),
             'ina_lista' => $this->limitar($this->texto($get('ina_lista')), 50, 'La lista del registro INA', $fallas),
             'ina_rollo' => $this->limitar($this->texto($get('ina_rollo')), 50, 'El rollo del registro INA', $fallas),
-            'ina_fecha' => $this->fecha($get('ina_fecha'), 'La fecha del registro INA', $fallas),
+            'ina_fecha' => $leerFecha('ina_fecha', 'La fecha del registro INA'),
             'tipo' => $this->limitar($this->texto($get('tipo')), 100, 'El tipo', $fallas),
             'observaciones' => $this->texto($get('observaciones')),
         ];
 
         if ($datos['fecha_incoado'] && $datos['fecha_emision'] && $datos['fecha_emision'] < $datos['fecha_incoado']) {
-            $fallas[] = 'La fecha de emisión es anterior a la fecha de incoación.';
+            [$datos['fecha_incoado'], $datos['fecha_emision']] = [$datos['fecha_emision'], $datos['fecha_incoado']];
+            $avisos[] = 'Se intercambiaron las fechas de incoación y emisión porque estaban invertidas.';
+        } elseif ($datos['fecha_incoado'] && $datos['fecha_emision'] && $datos['fecha_emision'] === $datos['fecha_incoado']) {
+            if ($prueba) {
+                $avisos[] = "La emisión coincide con la incoación ({$datos['fecha_emision']}). Se guardará vacía en la carga de prueba.";
+                $datos['fecha_emision'] = null;
+            } else {
+                $fallas[] = 'La fecha de emisión debe ser posterior a la fecha de incoación.';
+            }
         }
 
         $datos['es_empresa'] = $datos['tipo'] !== null && preg_match(self::PATRON_EMPRESA, $datos['tipo']) === 1;
 
-        return [$datos, $fallas];
+        return [$datos, $fallas, $avisos];
     }
 
-    private function resultado(array $validas, array $errores, array $yaExistentes, int $leidas, int $subtotales, int $inicio, ?string $hoja): array
+    private function resultado(array $validas, array $errores, array $yaExistentes, int $leidas, int $subtotales, int $inicio, ?string $hoja, int $encabezados): array
     {
         $area = $tierra = $gastos = 0;
         $municipiosNuevos = [];
@@ -262,6 +301,7 @@ class ImportacionInventarioService
                 'con_errores' => count($errores),
                 'ya_existentes' => count($yaExistentes),
                 'subtotales_omitidos' => $subtotales,
+                'encabezados_omitidos' => $encabezados,
                 'area_has' => number_format($area / 1000000, 6, '.', ''),
                 'valor_tierra' => number_format($tierra / 100, 2, '.', ''),
                 'gastos_admon' => number_format($gastos / 100, 2, '.', ''),
@@ -376,6 +416,13 @@ class ImportacionInventarioService
         return $texto !== null && preg_match('/^\s*(SUB\s*)?TOTAL(ES)?\b/i', $texto) === 1;
     }
 
+    private function esEncabezadoRepetido(array $fila, array $columnas, ?string $expediente): bool
+    {
+        return preg_match('/\bEXP(?:EDIENTE)?\.?$/', $this->clave($expediente)) === 1
+            && preg_match('/^AREA\b/', $this->clave($this->texto($fila[$columnas['area_has']] ?? null))) === 1
+            && preg_match('/^VALOR\b/', $this->clave($this->texto($fila[$columnas['valor_tierra']] ?? null))) === 1;
+    }
+
     private function texto(mixed $v): ?string
     {
         if ($v === null) {
@@ -413,7 +460,21 @@ class ImportacionInventarioService
 
         if (is_string($v)) {
             $limpio = preg_replace('/(?i)lps\.?|l\.|\s/', '', $v);
-            $limpio = str_replace(',', '', $limpio);
+            if ($decimales === 6) {
+                $limpio = preg_replace('/(?i)ha(?:s)?\.?$/', '', $limpio);
+                if (preg_match('/^-?\d{1,3}(?:\.\d{3})+,\d+$/', $limpio)) {
+                    $limpio = str_replace('.', '', $limpio);
+                } elseif (preg_match('/^-?\d{1,3}(?:,\d{3})+\.\d+$/', $limpio)) {
+                    $limpio = str_replace(',', '', $limpio);
+                }
+                $limpio = str_replace(',', '.', $limpio);
+                if (preg_match('/^-?\d+(?:\.\d+){2,}$/', $limpio)) {
+                    [$entero, $fraccion] = explode('.', $limpio, 2);
+                    $limpio = $entero.'.'.str_replace('.', '', $fraccion);
+                }
+            } else {
+                $limpio = str_replace(',', '', $limpio);
+            }
 
             if (! preg_match('/^-?\d+(\.\d+)?$/', $limpio)) {
                 $fallas[] = "{$etiqueta} no es un número (dice «".trim($v).'»).';
@@ -457,9 +518,26 @@ class ImportacionInventarioService
                     return null;
                 }
 
-                if (preg_match('#^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{4})$#', $t, $m)) {
-                    $fecha = Carbon::createSafe((int) $m[3], (int) $m[2], (int) $m[1]);
-                } elseif (preg_match('#^(\d{4})-(\d{1,2})-(\d{1,2})#', $t, $m)) {
+                $t = preg_replace('#\s*([/.-])\s*#', '$1', $t);
+                $t = preg_replace('#/{2,}#', '/', $t);
+                $t = preg_replace('#^(\d{2})(\d{2})/(\d{2}|\d{4})$#', '$1/$2/$3', $t);
+                $t = preg_replace('#^(\d{1,2})/(\d{2})(\d{4})$#', '$1/$2/$3', $t);
+
+                // En el libro hay años del siglo XXI con el cero omitido, como 226 por 2026.
+                if (preg_match('#^(\d{1,2})[/\-.](\d{1,2})[/\-.](\d{2}|2\d{2}|\d{4})$#', $t, $m)) {
+                    $dia = (int) $m[1];
+                    $mes = (int) $m[2];
+                    $anio = (int) $m[3];
+                    if (strlen($m[3]) === 2) {
+                        $anio += $anio >= 69 ? 1900 : 2000;
+                    } elseif (strlen($m[3]) === 3) {
+                        $anio += 1800;
+                    }
+                    if ($mes > 12 && $dia <= 12) {
+                        [$dia, $mes] = [$mes, $dia];
+                    }
+                    $fecha = Carbon::createSafe($anio, $mes, $dia);
+                } elseif (preg_match('#^(\d{4})-(\d{1,2})-(\d{1,2})$#', $t, $m)) {
                     $fecha = Carbon::createSafe((int) $m[1], (int) $m[2], (int) $m[3]);
                 } else {
                     $fecha = false;

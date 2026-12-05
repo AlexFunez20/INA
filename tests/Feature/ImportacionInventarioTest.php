@@ -134,16 +134,18 @@ class ImportacionInventarioTest extends TestCase
         $r = $this->servicio()->analizar($hoja)['resultado'];
         $porFila = collect($r['errores'])->keyBy('fila');
 
-        $this->assertSame(1, $r['resumen']['validas']);
-        $this->assertSame(7, $r['resumen']['con_errores']);
+        $this->assertSame(3, $r['resumen']['validas']);
+        $this->assertSame(5, $r['resumen']['con_errores']);
         $this->assertFalse($r['puede_confirmar']);
 
         $this->assertStringContainsString('El área (Has) no es un número (dice «500. MZ»)', $porFila[11]['errores'][0]);
         $this->assertSame(['Falta el nombre del beneficiario.'], $porFila[12]['errores']);
         $this->assertStringContainsString('La fecha de emisión no es una fecha válida', $porFila[13]['errores'][0]);
-        $this->assertSame(['La fecha de emisión es anterior a la fecha de incoación.'], $porFila[14]['errores']);
-        $this->assertStringContainsString('está repetido en el archivo (también en la fila 10)', $porFila[15]['errores'][0]);
-        $this->assertCount(2, $porFila[16]['errores']);
+        $avisos = collect($r['avisos'])->keyBy('fila');
+        $this->assertStringContainsString('Se intercambiaron las fechas', $avisos[14]['mensajes'][0]);
+        $this->assertStringContainsString('Expediente repetido', $avisos[15]['mensajes'][0]);
+        $this->assertStringContainsString('Sin municipio asignado', $avisos[16]['mensajes'][0]);
+        $this->assertCount(1, $porFila[16]['errores']);
         $this->assertSame(['Falta el número de expediente.'], $porFila[17]['errores']);
     }
 
