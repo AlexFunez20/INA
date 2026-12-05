@@ -68,6 +68,7 @@ function restoreLocation() {
     return choose(view, false);
 }
 const money = value => value == null ? '—' : 'L ' + Number(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const amountBeforeOrder = title => ['en_existencia', 'en_ip'].includes(title.estado) && Number(title.total) > 0 ? title.total : null;
 const status = value => ({ en_existencia: 'En existencia', en_ip: 'En IP', pagado_no_entregado: 'Pagado no entregado', entregado: 'Entregado', anulado: 'Anulado' })[value] || value;
 const page = ref('panel');
 const session = ref(props.preview ? { nombre: 'Operadora de ejemplo', regional_nombre: 'Litoral Atlántico' } : null);
@@ -476,7 +477,13 @@ async function showAction(action) {
     actionPanel.value = action;
     supplemental.value = [];
     Object.keys(operation).forEach(key => { delete operation[key]; });
-    if (action === 'orden') operation.forma_pago = 'contado';
+    if (action === 'orden') {
+        operation.forma_pago = 'contado';
+        operation.fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Tegucigalpa' }).format(new Date());
+        operation.valor_tierra = record.value.valor_tierra ?? '';
+        operation.gastos_admon = record.value.gastos_admon ?? '';
+        operation.otros_ingresos = 0;
+    }
     if (action === 'abono') {
         operation.banco_opcion = 'BANADESA';
         operation.fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Tegucigalpa' }).format(new Date());
@@ -661,7 +668,7 @@ watch(busy, loading => {
                 </form>
                 <div class="table-wrap"><table>
                     <thead><tr><th>Expediente</th><th>Beneficiario</th><th>Municipio</th><th>Estado</th><th v-if="page === 'panel'">Monto pendiente</th></tr></thead>
-                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell">{{ money(item.saldo_pendiente) }}</td></tr>
+                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell">{{ money(item.saldo_pendiente ?? amountBeforeOrder(item)) }}<small v-if="item.saldo_pendiente == null && amountBeforeOrder(item)" class="pending-order">Sin orden emitida</small></td></tr>
                     <tr v-if="!matches.length"><td :colspan="page === 'panel' ? 5 : 4">No hay expedientes para mostrar.</td></tr></tbody>
                 </table></div>
             </section>
@@ -767,15 +774,16 @@ watch(busy, loading => {
                 <button v-if="!record && !busy" type="button" class="link" @click="choose('panel')">Volver al panel</button>
                 <template v-else-if="record">
                     <div class="metrics">
-                        <div v-for="[label, value] in [['Estado del título', status(record.estado)], ['Orden de ingreso', order?.numero], ['Monto pendiente', money(order?.saldo)]]" :key="label" class="card">
+                        <div v-for="[label, value] in [['Estado del título', status(record.estado)], ['Orden de ingreso', order?.numero], ['Monto pendiente', money(order?.saldo ?? amountBeforeOrder(record))]]" :key="label" class="card">
                             <small>{{ label }}</small><strong>{{ value ?? '—' }}</strong>
                         </div>
                     </div>
                     <div class="expediente-actions">
                         <button class="primary" :disabled="busy" @click="showAction('movimientos')">Ver movimientos</button>
-                        <button class="primary" :disabled="busy || !order || Number(order.saldo) <= 0" @click="showAction('abono')">Registrar abono</button>
+                        <button v-if="order && Number(order.saldo) > 0" class="primary" :disabled="busy" @click="showAction('abono')">Registrar abono</button>
                         <button class="primary" :disabled="busy" @click="showAction('ip')">Ver envíos al IP</button>
                         <button class="primary" :disabled="busy || Boolean(order) || record.estado === 'anulado'" @click="showAction('orden')">Crear orden de ingreso</button>
+                        <p v-if="!order && record.estado !== 'anulado'" class="pending-order">Creá una orden de ingreso para habilitar los abonos.</p>
                         <button v-if="order" class="primary" :disabled="busy || preview" @click="downloadBill">Pago con Banadesa</button>
                     </div>
                     <section v-if="actionPanel && actionPanel !== 'municipio'" class="card">
@@ -906,6 +914,7 @@ watch(busy, loading => {
 .abono-resumen dl { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; margin: 0; }
 .abono-resumen dt { font-size: .8rem; color: #496257; }
 .abono-resumen dd { margin: .2rem 0 0; font-weight: 650; }
+.pending-order { display: block; color: #50685e; font-size: .875rem; }
 .abono-saldo { color: #1b513e; font-variant-numeric: tabular-nums; }
 .abono-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .abono-form legend { margin-bottom: .65rem; font-weight: 750; color: #203f32; }
