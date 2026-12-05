@@ -14,7 +14,9 @@ class CatalogoController extends Controller
 
     public function municipios(): JsonResponse
     {
-        return $this->success(Municipio::orderBy('nombre')->get(['id', 'nombre']));
+        return $this->success(Municipio::select('id', 'nombre')
+            ->withCount(['titulos as titulos_registrados'])
+            ->orderBy('nombre')->get());
     }
 
     public function tiposTitulo(): JsonResponse

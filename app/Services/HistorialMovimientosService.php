@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\MovimientoInventario;
+use App\Models\Titulo;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -51,6 +52,7 @@ class HistorialMovimientosService
         return DB::query()->fromSub($movimientos, 'movimiento')
             ->join('titulos', 'titulos.id', '=', 'movimiento.titulo_id')
             ->select('movimiento.*', 'titulos.expediente')
+            ->whereIn('titulos.id', Titulo::query()->select('titulos.id'))
             ->when($filtros['expediente'] ?? null, fn ($q, $valor) => $q->where('titulos.expediente', $valor))
             ->when($filtros['tipo'] ?? null, fn ($q, $tipo) => $q->where('movimiento.tipo', $tipo))
             ->when($filtros['desde'] ?? null, fn ($q, $fecha) => $q->where('movimiento.fecha', '>=', $fecha))
