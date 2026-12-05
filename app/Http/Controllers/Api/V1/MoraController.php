@@ -31,6 +31,7 @@ class MoraController extends Controller
             'tipo' => ['nullable', 'in:persona,empresa_campesina'],
             'rango' => ['nullable', 'in:'.implode(',', array_keys($this->mora->rangos()))],
             'municipio_id' => ['nullable', 'integer'],
+            'orden_id' => ['nullable', 'integer', 'min:1'],
             'solo_en_mora' => ['nullable', 'boolean'],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:200'],
@@ -39,6 +40,7 @@ class MoraController extends Controller
         $corte = $this->corte($v['fecha_corte'] ?? null);
 
         $filas = $this->mora->calcular($corte)
+            ->when($v['orden_id'] ?? null, fn ($c, $id) => $c->where('orden_id', (int) $id))
             ->when($v['tipo'] ?? null, fn ($c, $t) => $c->where('tipo_beneficiario', $t))
             ->when($v['rango'] ?? null, fn ($c, $r) => $c->where('rango', $r))
             ->when($v['municipio_id'] ?? null, fn ($c, $m) => $c->where('municipio_id', (int) $m))
@@ -173,6 +175,39 @@ class MoraController extends Controller
     private function totales(Collection $filas): array
     {
         return $this->resumen($filas);
+    }
+
+    public function empresasAlDia(Request $request): JsonResponse
+    {
+        $datos = $request->validate(['fecha_corte' => ['nullable', 'date_format:Y-m-d']]);
+        $corte = $this->corte($datos['fecha_corte'] ?? null);
+        $ordenes = OrdenIngreso::query()
+            ->where('estado', '!=', OrdenIngreso::ESTADO_ANULADA)
+            ->whereDate('fecha', '<=', $corte->toDateString())
+            ->whereHas('titulo.beneficiario', fn ($query) => $query->where('tipo', MoraService::TIPO_EMPRESA))
+            ->with('titulo.beneficiario')
+            ->get();
+        $mora = $this->mora->calcular($corte)->keyBy('orden_id');
+        $filas = $ordenes->groupBy(fn (OrdenIngreso $orden) => $orden->titulo->beneficiario_id)
+            ->filter(fn ($grupo) => $grupo->every(function (OrdenIngreso $orden) use ($mora) {
+                $fila = $mora->get($orden->id);
+
+                return $fila === null || ($fila['fecha_base'] !== null && $fila['cuota_c'] !== null && $fila['mora_c'] === 0);
+            }))
+            ->map(function ($grupo) use ($mora) {
+                $empresa = $grupo->first()->titulo->beneficiario;
+
+                return [
+                    'id' => $empresa->id,
+                    'nombre' => $empresa->nombre,
+                    'rtn' => $empresa->rtn,
+                    'telefono' => $empresa->telefono,
+                    'ordenes' => $grupo->count(),
+                    'saldo' => OrdenIngreso::aMonto($grupo->sum(fn ($orden) => $mora->get($orden->id)['saldo_c'] ?? 0)),
+                ];
+            })->sortBy('nombre')->values();
+
+        return $this->success($filas);
     }
 
     private function presentar(array $f): array

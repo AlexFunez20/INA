@@ -47,8 +47,8 @@ class DocumentoPdfController extends Controller
 
         $datos = $respuesta->getData(true)['data'];
 
-        $pdf = Pdf::loadView('pdf.boleta', ['boleta' => $datos, 'encabezado' => DocumentosService::encabezado()])
-            ->setPaper('letter', 'portrait');
+        $pdf = Pdf::loadView('pdf.boleta', ['boleta' => $datos])
+            ->setPaper('letter', 'landscape');
 
         return $pdf->download("boleta-banadesa-{$orden->numero}.pdf");
     }

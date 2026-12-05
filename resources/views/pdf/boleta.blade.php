@@ -1,84 +1,94 @@
 @php
     use App\Services\DocumentosService as D;
-    $fuente = '11px';
-    $margen = '34px';
-    $nombres = ['valor_tierra' => 'Fondo de tierras', 'gastos_admon' => 'Gastos administrativos', 'otros_ingresos' => 'Otros ingresos'];
+
+    $firma = D::imagen('img/firma-banadesa.png');
+    $filas = [
+        ['FECHA', D::fecha($boleta['fecha']), 'INCOADO', D::fecha($boleta['incoado'])],
+        ['NOMBRE', $boleta['nombre'], 'EMITIDO', D::fecha($boleta['emitido'])],
+        ['CONCEPTO DE PAGO', $boleta['concepto_pago'], 'DNI', $boleta['dni']],
+        ['UBICACIÓN', $boleta['ubicacion'], 'CEL', $boleta['cel']],
+        ['EXTENSIÓN', $boleta['extension'], 'EXP. NO.', $boleta['exp_no']],
+    ];
+    $conceptos = [
+        'valor_tierra' => 'FONDO DE TIERRAS',
+        'gastos_admon' => 'GASTOS ADMINISTRATIVOS',
+        'otros_ingresos' => 'OTROS INGRESOS',
+    ];
 @endphp
 <!DOCTYPE html>
 <html lang="es">
 <head>
     <meta charset="utf-8">
     <title>Boleta de pago BANADESA</title>
-    @include('pdf._estilos')
+    <style>
+        @page { margin: 16pt 18pt; }
+        body { margin: 0; font: 12pt DejaVu Sans, sans-serif; color: #111; }
+        .marco { border: 1pt solid #111; padding: 26pt 50pt 41pt; }
+        .marca { text-align: center; }
+        .marca img { width: 470pt; }
+        h1 { margin: 12pt 0 6pt; text-align: center; font-size: 24pt; color: #235572; }
+        .lema { text-align: center; font-size: 15pt; font-style: italic; margin: 0 0 22pt; }
+        table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+        .datos td, .firmas td { padding: 6pt 2pt; vertical-align: bottom; }
+        .etiqueta { text-transform: uppercase; font-size: 10pt; font-weight: bold; }
+        .valor { border-bottom: 0.7pt solid #111; min-height: 15pt; overflow-wrap: break-word; }
+        .cuentas { margin: 24pt 0 20pt; }
+        .cuentas th, .cuentas td { border: 0.9pt solid #111; padding: 4pt 6pt; }
+        .cuentas th, .cuentas td:nth-child(2), .cuentas .total td:nth-child(3) { background: #efefef; }
+        .cuentas td:nth-child(3) { text-align: right; }
+        .cuentas .total { font-weight: bold; }
+    </style>
 </head>
 <body>
-    @include('pdf._encabezado')
+    <div class="marco">
+        <div class="marca">
+            @if ($firma)
+                <img src="{{ $firma }}" alt="Gobierno de Honduras e Instituto Nacional Agrario">
+            @else
+                {{ config('institucion.nombre') }}
+            @endif
+        </div>
+        <h1>BOLETA DE PAGO BANADESA</h1>
+        <p class="lema">Tierra y Trabajo por la Soberanía Alimentaria</p>
 
-    <div class="titulo-doc">Boleta de pago BANADESA</div>
-
-    <table class="datos">
-        <tr>
-            <td colspan="2"><span class="etiqueta">Nombre:</span> <span class="campo">{{ $boleta['nombre'] }}</span></td>
-            <td><span class="etiqueta">Fecha:</span> <span class="campo">{{ D::fecha($boleta['fecha']) }}</span></td>
-        </tr>
-        <tr>
-            <td colspan="3"><span class="etiqueta">Concepto de pago:</span> <span class="campo">{{ $boleta['concepto_pago'] }}</span></td>
-        </tr>
-        <tr>
-            <td><span class="etiqueta">Ubicación:</span> <span class="campo">{{ $boleta['ubicacion'] }}</span></td>
-            <td><span class="etiqueta">Extensión:</span> <span class="campo">{{ $boleta['extension'] }}</span></td>
-            <td><span class="etiqueta">Exp. No.:</span> <span class="campo">{{ $boleta['exp_no'] }}</span></td>
-        </tr>
-        <tr>
-            <td><span class="etiqueta">Incoado:</span> <span class="campo">{{ D::fecha($boleta['incoado']) }}</span></td>
-            <td><span class="etiqueta">Emitido:</span> <span class="campo">{{ D::fecha($boleta['emitido']) }}</span></td>
-            <td></td>
-        </tr>
-        <tr>
-            <td><span class="etiqueta">DNI:</span> <span class="campo">{{ $boleta['dni'] }}</span></td>
-            <td><span class="etiqueta">Cel.:</span> <span class="campo">{{ $boleta['cel'] }}</span></td>
-            <td></td>
-        </tr>
-    </table>
-
-    <br>
-
-    <table class="tabla">
-        <thead>
-            <tr>
-                <th>Concepto</th>
-                <th>Cuenta</th>
-                <th>Banco</th>
-                <th>Valor</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach ($boleta['lineas'] as $l)
+        <table class="datos">
+            <colgroup><col style="width: 22%"><col style="width: 34%"><col style="width: 4%"><col style="width: 16%"><col style="width: 24%"></colgroup>
+            @foreach ($filas as [$izquierda, $valorIzquierdo, $derecha, $valorDerecho])
                 <tr>
-                    <td>{{ $l['descripcion'] ?? $nombres[$l['concepto']] }}</td>
-                    <td class="centro">{{ $l['cuenta'] }}</td>
-                    <td>{{ $l['banco'] }}</td>
-                    <td class="der">{{ D::lps($l['valor']) }}</td>
+                    <td class="etiqueta" style="width: 22%">{{ $izquierda }}:</td>
+                    <td style="width: 34%"><div class="valor">{{ $valorIzquierdo }}&nbsp;</div></td>
+                    <td style="width: 4%"></td>
+                    <td class="etiqueta" style="width: 16%">{{ $derecha }}:</td>
+                    <td style="width: 24%"><div class="valor">{{ $valorDerecho }}&nbsp;</div></td>
                 </tr>
             @endforeach
+        </table>
+
+        <table class="cuentas">
+            <colgroup><col style="width: 26%"><col style="width: 51%"><col style="width: 23%"></colgroup>
+            <thead><tr><th style="width: 26%">CUENTA</th><th style="width: 51%">DESCRIPCIÓN</th><th style="width: 23%">VALOR</th></tr></thead>
+            <tbody>
+                @foreach ($boleta['lineas'] as $linea)
+                    <tr>
+                        <td>{{ $linea['cuenta'] }}</td>
+                        <td>{{ $conceptos[$linea['concepto']] }}</td>
+                        <td>{{ D::lps($linea['valor']) }}</td>
+                    </tr>
+                @endforeach
+                <tr class="total"><td></td><td>TOTAL A PAGAR</td><td>{{ D::lps($boleta['total_a_pagar']) }}</td></tr>
+            </tbody>
+        </table>
+
+        <table class="firmas">
+            <colgroup><col style="width: 17%"><col style="width: 39%"><col style="width: 4%"><col style="width: 16%"><col style="width: 24%"></colgroup>
             <tr>
-                <td colspan="3" class="der"><strong>TOTAL A PAGAR</strong></td>
-                <td class="der"><strong>{{ D::lps($boleta['total_a_pagar']) }}</strong></td>
+                <td class="etiqueta" style="width: 17%">Preparado:</td>
+                <td style="width: 39%"><div class="valor">&nbsp;</div></td>
+                <td style="width: 4%"></td>
+                <td class="etiqueta" style="width: 16%">Aprobado:</td>
+                <td style="width: 24%"><div class="valor">&nbsp;</div></td>
             </tr>
-        </tbody>
-    </table>
-
-    <br><br><br>
-
-    <table>
-        <tr>
-            <td class="centro" style="width: 50%;">
-                <div style="border-top: 1px solid #333; margin: 0 30px; padding-top: 3px;">Preparado</div>
-            </td>
-            <td class="centro" style="width: 50%;">
-                <div style="border-top: 1px solid #333; margin: 0 30px; padding-top: 3px;">Aprobado</div>
-            </td>
-        </tr>
-    </table>
+        </table>
+    </div>
 </body>
 </html>

@@ -31,6 +31,7 @@ class AbonoRequest extends FormRequest
             'valor_tierra' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],
             'gastos_admon' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],
             'otros_ingresos' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],
+            'banco' => ['nullable', 'string', 'max:120'],
             'forma_pago' => ['nullable', 'string', 'max:30'],
             'descripcion' => ['nullable', 'string', 'max:255'],
         ];

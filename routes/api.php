@@ -84,6 +84,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
     Route::patch('titulos/{titulo}/anular', [TituloController::class, 'anular']);
     Route::apiResource('titulos', TituloController::class)->except('destroy');
 
+
     // Instituto de la Propiedad: envío, títulos que están allá y retorno
     Route::get('ip/envios', [InstitutoPropiedadController::class, 'envios']);
     Route::post('ip/envios', [InstitutoPropiedadController::class, 'enviar']);
@@ -117,6 +118,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
     Route::get('libro-diario', [LibroDiarioController::class, 'index']);
     Route::get('beneficiarios/{beneficiario}/estado-cuenta', [EstadoCuentaController::class, 'show']);
 
+    Route::get('cartera-empresas', \App\Http\Controllers\Api\V1\CarteraEmpresasController::class);
+    Route::get('empresas-al-dia', [MoraController::class, 'empresasAlDia']);
     Route::get('mora', [MoraController::class, 'index']);
     Route::get('mora/antiguedad', [MoraController::class, 'antiguedad']);
     Route::get('saldos-corte', [MoraController::class, 'saldosCorte']);

@@ -30,6 +30,7 @@ class TituloResource extends JsonResource
             'valor_tierra' => $this->valor_tierra,
             'gastos_admon' => $this->gastos_admon,
             'total' => $this->total,
+            'saldo_pendiente' => $this->whenLoaded('ordenIngresoVigente', fn ($orden) => $orden->saldo()),
             'ubicacion_fisica' => $this->ubicacion_fisica,
             'observaciones' => $this->observaciones,
             'motivo_anulacion' => $this->motivo_anulacion,
