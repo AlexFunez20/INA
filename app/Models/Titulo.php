@@ -64,6 +64,14 @@ class Titulo extends Model
         return round((float) $this->valor_tierra + (float) $this->gastos_admon, 2);
     }
 
+    public function ordenIngresoVigente(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(OrdenIngreso::class)->ofMany(
+            ['fecha' => 'max', 'id' => 'max'],
+            fn (Builder $query) => $query->where('estado', '!=', OrdenIngreso::ESTADO_ANULADA),
+        );
+    }
+
     public function scopeFiltrar(Builder $query, array $f): Builder
     {
         return $query

@@ -264,6 +264,22 @@ class ReportesTest extends TestCase
             ->assertJsonPath('data.total_a_pagar', '800.00');
     }
 
+    public function test_descarga_boleta_pdf_con_monto_parcial_y_exige_sesion(): void
+    {
+        $titulo = $this->titulo();
+        $orden = $this->orden($titulo);
+        $url = "/api/v1/ordenes-ingreso/{$orden}/boleta-pdf";
+
+        $this->getJson($url)->assertUnauthorized();
+        $this->actingAs(\App\Models\User::factory()->create(), 'web');
+
+        $pdf = $this->get($url.'?valor_tierra=100')->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
+        $this->assertStringStartsWith('%PDF', $pdf->getContent());
+
+        $this->getJson($url.'?valor_tierra=999999')->assertUnprocessable();
+    }
+
     public function test_boleta_no_se_genera_para_ordenes_pagadas_ni_anuladas(): void
     {
         $this->seed(CuentasBancariasSeeder::class);

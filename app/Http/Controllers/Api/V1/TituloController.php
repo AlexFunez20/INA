@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AnularTituloRequest;
 use App\Http\Requests\TituloRequest;
 use App\Http\Resources\TituloResource;
+use App\Models\Abono;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -21,6 +22,9 @@ class TituloController extends Controller
     {
         $titulos = Titulo::with(self::RELACIONES)
             ->filtrar($this->filtros($request))
+            ->with(['ordenIngresoVigente' => fn ($query) => $query->withSum([
+                'abonos as total_abonado' => fn ($abonos) => $abonos->where('estado', Abono::ESTADO_ACTIVO),
+            ], 'monto')])
             ->orderByDesc('id')
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 

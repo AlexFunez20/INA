@@ -42,6 +42,8 @@ Route::patch('abonos/{abono}/anular', [AbonoController::class, 'anular']);
 Route::get('deuda/total', [DeudaController::class, 'total']);
 
 Route::get('ordenes-ingreso/{orden}/boleta', [BoletaController::class, 'show']);
+Route::get('ordenes-ingreso/{orden}/boleta-pdf', \App\Http\Controllers\Api\V1\BoletaPdfController::class)
+    ->middleware('auth:sanctum');
 
 Route::get('deuda/total', [DeudaController::class, 'total']);
 Route::get('deuda/por-municipio', [DeudaController::class, 'porMunicipio']);
