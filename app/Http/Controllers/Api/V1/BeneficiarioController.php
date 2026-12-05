@@ -24,10 +24,18 @@ class BeneficiarioController extends Controller
         $beneficiarios = Beneficiario::query()
             ->when(filled($filters['buscar'] ?? null), function ($query) use ($filters) {
                 $term = $filters['buscar'];
+                $documento = preg_replace('/[\s-]+/', '', $term);
 
-                $query->where(fn ($query) => $query->where('nombre', 'like', "%{$term}%")
-                    ->orWhere('identidad', 'like', "%{$term}%")
-                    ->orWhere('rtn', 'like', "%{$term}%"));
+                $query->where(function ($query) use ($term, $documento) {
+                    $query->where('nombre', 'like', "%{$term}%")
+                        ->orWhere('identidad', 'like', "%{$term}%")
+                        ->orWhere('rtn', 'like', "%{$term}%");
+
+                    if (ctype_digit($documento)) {
+                        $query->orWhereRaw("REPLACE(REPLACE(identidad, '-', ''), ' ', '') LIKE ?", ["%{$documento}%"])
+                            ->orWhereRaw("REPLACE(REPLACE(rtn, '-', ''), ' ', '') LIKE ?", ["%{$documento}%"]);
+                    }
+                });
             })
             ->when($filters['tipo'] ?? null, fn ($query, $tipo) => $query->where('tipo', $tipo))
             ->orderBy('nombre')

@@ -112,9 +112,11 @@ function resetBeneficiary() {
     beneficiaryMode.value = 'nuevo';
     beneficiarySearch.value = '';
     beneficiaryOptions.value = [];
+    beneficiarySearched.value = false;
     Object.keys(newBeneficiary).forEach(key => { newBeneficiary[key] = key === 'tipo' ? 'persona' : ''; });
 }
 const beneficiaryOptions = ref([]);
+const beneficiarySearched = ref(false);
 const titleTypeLabels = new Map([
     ['mayor de 5 has', 'Mayores a 5 ha'],
     ['menor de 5 has', 'Menores a 5 ha'],
@@ -408,9 +410,21 @@ async function confirmImport() {
 }
 async function searchBeneficiaries() {
     await run(async () => {
-        beneficiaryOptions.value = props.preview
-            ? demo.map(item => ({ id: item.id, nombre: item.beneficiario.nombre }))
-            : (await api('beneficiarios?buscar=' + encodeURIComponent(beneficiarySearch.value))).data;
+        const term = beneficiarySearch.value.trim();
+        titleForm.beneficiario_id = '';
+        beneficiaryOptions.value = [];
+        beneficiarySearched.value = false;
+        if (!term) return;
+
+        const results = props.preview
+            ? demo.filter(item => item.beneficiario.nombre.toLowerCase().includes(term.toLowerCase()))
+                .map(item => ({ id: item.id, nombre: item.beneficiario.nombre }))
+            : (await api('beneficiarios?buscar=' + encodeURIComponent(term))).data;
+
+        if (beneficiarySearch.value.trim() !== term) return;
+        beneficiaryOptions.value = results;
+        beneficiarySearched.value = true;
+        if (beneficiaryOptions.value.length === 1) titleForm.beneficiario_id = beneficiaryOptions.value[0].id;
     });
 }
 async function registerCompany() {
@@ -777,10 +791,11 @@ watch(busy, loading => {
                     </div>
                     <div v-else class="title-form">
                         <div class="registro-busqueda registro-campo-ancho">
-                            <label>Nombre, identidad o RTN<input v-model="beneficiarySearch" @keydown.enter.prevent="searchBeneficiaries"></label>
-                            <button type="button" class="primary" :disabled="busy" @click="searchBeneficiaries">Buscar</button>
+                            <label>Nombre, identidad o RTN<input v-model="beneficiarySearch" @input="titleForm.beneficiario_id = ''; beneficiaryOptions = []; beneficiarySearched = false" @keydown.enter.prevent="searchBeneficiaries"></label>
+                            <button type="button" class="primary" :disabled="busy || !beneficiarySearch.trim()" @click="searchBeneficiaries">Buscar</button>
                         </div>
                         <label>Beneficiario<select v-model="titleForm.beneficiario_id" required><option value="">Seleccioná un beneficiario</option><option v-for="person in beneficiaryOptions" :key="person.id" :value="person.id">{{ person.nombre }}</option></select></label>
+                        <p v-if="beneficiarySearched && !beneficiaryOptions.length" class="registro-campo-completo" role="status">No se encontraron beneficiarios con ese nombre, identidad o RTN en tu regional.</p>
                     </div>
                 </fieldset>
                 <fieldset class="card registro-seccion">
