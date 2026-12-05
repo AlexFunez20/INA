@@ -22,3 +22,8 @@ Route::post('inventario/entregas', [MovimientoInventarioController::class, 'entr
 Route::get('inventario/movimientos', [MovimientoInventarioController::class, 'index']);
 Route::patch('titulos/{titulo}/anular', [TituloController::class, 'anular']);
 Route::apiResource('titulos', TituloController::class)->except('destroy');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('balance', \App\Http\Controllers\Api\V1\BalanceController::class);
+    Route::get('inventario/resumen-mensual', \App\Http\Controllers\Api\V1\ResumenMensualController::class);
+});
