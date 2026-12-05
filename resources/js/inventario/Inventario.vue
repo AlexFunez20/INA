@@ -76,7 +76,9 @@ const initials = computed(() => (session.value?.nombre || '').trim().split(/\s+/
     .slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase());
 const regionalLabel = computed(() => session.value?.regional_nombre
     || (session.value?.rol === 'administrador_general' ? 'Administración general' : 'Sin regional asignada'));
+const sessionKey = 'ina.token';
 const token = ref('');
+const restoringSession = ref(!props.preview);
 let expirationTimer;
 let lastRenewal = 0;
 let renewing = false;
@@ -195,6 +197,7 @@ async function api(path, options = {}) {
 function clearSession() {
     clearTimeout(expirationTimer);
     token.value = '';
+    sessionStorage.removeItem(sessionKey);
     session.value = null;
     login.password = '';
     showLogin();
@@ -227,8 +230,8 @@ async function renewOnActivity() {
     }
 }
 
-function clearOnRestore(event) {
-    if (event.persisted) expireSession();
+function renewOnRestore(event) {
+    if (event.persisted) renewOnActivity();
 }
 
 async function signOut() {
@@ -256,6 +259,7 @@ async function authenticate() {
     await run(async () => {
         const { data } = await api('auth/login', { method: 'POST', body: JSON.stringify(login) });
         token.value = data.token;
+        sessionStorage.setItem(sessionKey, data.token);
         session.value = data.usuario;
         login.password = '';
         scheduleExpiration(data.expira_en);
@@ -573,17 +577,33 @@ async function downloadBill() {
         saveBillFile(await fetchBill(id), numero);
     });
 }
-onMounted(() => {
-    sessionStorage.removeItem('ina.token');
+onMounted(async () => {
+
     window.addEventListener('popstate', restoreLocation);
-    window.addEventListener('pageshow', clearOnRestore);
+    window.addEventListener('pageshow', renewOnRestore);
     for (const event of activityEvents) window.addEventListener(event, renewOnActivity, { capture: true, passive: true });
+    if (!props.preview) {
+        token.value = sessionStorage.getItem(sessionKey) ?? '';
+        try {
+            if (token.value) {
+                const { data: usuario } = await api('auth/me');
+                const { data } = await api('auth/renovar', { method: 'POST' });
+                session.value = usuario;
+                scheduleExpiration(data.expira_en);
+            }
+        } catch (problem) {
+            clearSession();
+            error.value = problem.message;
+        } finally {
+            restoringSession.value = false;
+        }
+    }
     restoreLocation();
 });
 onUnmounted(() => {
     clearTimeout(expirationTimer);
     window.removeEventListener('popstate', restoreLocation);
-    window.removeEventListener('pageshow', clearOnRestore);
+    window.removeEventListener('pageshow', renewOnRestore);
     for (const event of activityEvents) window.removeEventListener(event, renewOnActivity, true);
 });
 watch(busy, loading => {
@@ -592,7 +612,8 @@ watch(busy, loading => {
 </script>
 
 <template>
-    <main v-if="!session" class="sign-in">
+    <main v-if="restoringSession" role="status">Cargando sesión…</main>
+    <main v-else-if="!session" class="sign-in">
         <div class="access-layout">
             <section class="access-intro" aria-labelledby="access-title">
                 <p class="access-institution">Instituto Nacional Agrario · Honduras</p>
