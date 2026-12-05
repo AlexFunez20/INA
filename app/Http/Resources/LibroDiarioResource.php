@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\OrdenIngreso;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -22,6 +23,8 @@ class LibroDiarioResource extends JsonResource
             // Los recibos anulados salen en el libro marcados como NULO y no suman en los totales
             'nulo' => $this->estado === 'anulado',
             'estado' => $this->estado,
+            'estado_cobro' => $this->estado === 'anulado' ? 'anulado'
+                : ($orden?->estado === OrdenIngreso::ESTADO_PAGADA ? 'pagado' : 'activo'),
             'motivo_anulacion' => $this->motivo_anulacion,
             'beneficiario' => $beneficiario?->nombre,
             'identidad' => $beneficiario?->identidad,
