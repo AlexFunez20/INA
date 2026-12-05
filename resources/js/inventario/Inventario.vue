@@ -85,7 +85,7 @@ let renewing = false;
 const activityEvents = ['pointerdown', 'keydown', 'input', 'scroll'];
 const error = ref('');
 const busy = ref(false);
-const filters = reactive({ buscar: '', beneficiario: '', municipio_id: '', expediente: '' });
+const filters = reactive({ buscar: '', beneficiario: '', municipio_id: '', expediente: '', estado: '' });
 const login = reactive({ email: '', password: '' });
 const passwordVisible = ref(false);
 const importFile = ref(null);
@@ -163,7 +163,8 @@ const matches = computed(() => {
     if (!props.preview || !['panel', 'nuevos'].includes(page.value)) return rows.value;
     return rows.value.filter(item => item.expediente.toLowerCase().includes(filters.expediente.toLowerCase())
         && item.beneficiario.nombre.toLowerCase().includes(filters.beneficiario.toLowerCase())
-        && (!filters.municipio_id || item.municipio.nombre === filters.municipio_id));
+        && (!filters.municipio_id || item.municipio.nombre === filters.municipio_id)
+        && (!filters.estado || item.estado === filters.estado));
 });
 const titleView = computed(() => ['panel', 'nuevos'].includes(page.value));
 const detailFields = computed(() => record.value ? [
@@ -703,11 +704,19 @@ watch(busy, loading => {
             </div>
             <section v-if="titleView" class="card" :class="{ 'monthly-register': page === 'nuevos' }">
                 <h2>{{ page === 'panel' ? 'Expedientes recientes' : page === 'nuevos' ? 'Ingresos del mes' : sections[page] }}</h2>
-                <form v-if="page === 'panel'" class="filters" @submit.prevent="run(load)">
+                <form v-if="page === 'panel'" class="filters panel-filters" @submit.prevent="run(load)">
                     <label>Identidad o RTN<input v-model="filters.buscar" placeholder="Buscar por identidad o RTN"></label>
                     <label>Nombre del beneficiario<input v-model="filters.beneficiario" placeholder="Buscar por nombre"></label>
                     <label>Municipio<select v-model="filters.municipio_id"><option value="">Todos los municipios</option><option v-for="town in municipios" :key="town.id" :value="town.id">{{ town.nombre }}</option></select></label>
                     <label>Expediente<input v-model="filters.expediente" placeholder="Buscar por expediente"></label>
+                    <label>Estado
+                        <select v-model="filters.estado">
+                            <option value="">Todos los estados</option>
+                            <option value="pagado_no_entregado">Pagado no entregado</option>
+                            <option value="entregado">Entregado</option>
+                            <option value="en_existencia">En existencia</option>
+                        </select>
+                    </label>
                     <button class="primary" :disabled="busy">Buscar</button>
                 </form>
                 <div class="table-wrap"><table>

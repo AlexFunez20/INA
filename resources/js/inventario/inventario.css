@@ -273,3 +273,7 @@ tbody tr:hover { background: #f7faf8; }
 .company-ledger thead tr:first-child th:last-child { background: #f8ebc7; color: #634818; }
 .company-ledger tbody td:nth-child(n+14) { background: #fcf7e9; text-align: right; }
 .company-ledger tbody td:last-child { font-weight: 700; }
+
+@media (min-width: 1100px) {
+    .panel-filters { grid-template-columns: repeat(5, minmax(0, 1fr)) auto; }
+}
