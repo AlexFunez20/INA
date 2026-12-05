@@ -87,6 +87,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
 
     Route::post('inventario/entradas', [\App\Http\Controllers\Api\V1\MovimientoInventarioController::class, 'entrada']);
     Route::post('inventario/entregas', [\App\Http\Controllers\Api\V1\MovimientoInventarioController::class, 'entrega']);
+    Route::post('inventario/entregas-pagadas', [\App\Http\Controllers\Api\V1\MovimientoInventarioController::class, 'entregaPagada']);
     Route::get('inventario/movimientos', [\App\Http\Controllers\Api\V1\MovimientoInventarioController::class, 'index']);
     Route::get('balance', \App\Http\Controllers\Api\V1\BalanceController::class);
     Route::get('inventario/resumen-mensual', \App\Http\Controllers\Api\V1\ResumenMensualController::class);

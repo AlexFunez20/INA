@@ -29,6 +29,13 @@ class MovimientoInventarioController extends Controller
         return $this->registrar($request, MovimientoInventario::ENTREGA, 'destino');
     }
 
+    public function entregaPagada(Request $request): JsonResponse
+    {
+        $request->merge(['responsable' => mb_substr($request->user()->name, 0, 150)]);
+
+        return $this->registrar($request, MovimientoInventario::ENTREGA, 'destino', soloPagados: true);
+    }
+
     public function index(Request $request, HistorialMovimientosService $historial): JsonResponse
     {
         $filtros = $request->validate([
@@ -45,7 +52,7 @@ class MovimientoInventarioController extends Controller
         );
     }
 
-    private function registrar(Request $request, string $tipo, string $campoLugar): JsonResponse
+    private function registrar(Request $request, string $tipo, string $campoLugar, bool $soloPagados = false): JsonResponse
     {
         $datos = $request->validate([
             'titulos' => ['required', 'array', 'list', 'min:1', 'max:500'],
@@ -56,7 +63,7 @@ class MovimientoInventarioController extends Controller
             'observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $movimientos = DB::transaction(function () use ($datos, $tipo, $campoLugar) {
+        $movimientos = DB::transaction(function () use ($datos, $tipo, $campoLugar, $soloPagados) {
             $titulos = Titulo::whereKey(array_map('intval', $datos['titulos']))
                 ->orderBy('id')->lockForUpdate()->get();
 
@@ -81,6 +88,13 @@ class MovimientoInventarioController extends Controller
                     || $registrados->contains('tipo', $tipo)) {
                     throw ValidationException::withMessages([
                         'titulos' => "El expediente {$titulo->expediente} no admite este movimiento.",
+                    ]);
+                }
+
+                if ($soloPagados && ($titulo->estado !== Titulo::ESTADO_PAGADO_NO_ENTREGADO
+                    || $titulo->estadoSegunPago() !== Titulo::ESTADO_PAGADO_NO_ENTREGADO)) {
+                    throw ValidationException::withMessages([
+                        'titulos' => "El expediente {$titulo->expediente} debe estar totalmente pagado para entregarse.",
                     ]);
                 }
 

@@ -148,7 +148,7 @@ const actionPanel = ref('');
 const supplemental = ref([]);
 const operation = reactive({});
 const credit = computed(() => operation.forma_pago === 'credito');
-const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', numero: 'Editar N.º del título'})[actionPanel.value]);
+const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', numero: 'Editar N.º del título', entrega: 'Confirmar entrega del título'})[actionPanel.value]);
 const order = ref(null);
 const payments = ref([]);
 const paymentConcepts = [
@@ -478,6 +478,10 @@ async function showAction(action) {
     actionPanel.value = action;
     supplemental.value = [];
     Object.keys(operation).forEach(key => { delete operation[key]; });
+    if (action === 'entrega') {
+        operation.fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Tegucigalpa' }).format(new Date());
+        operation.destino = record.value.beneficiario?.nombre ?? '';
+    }
     if (action === 'numero') operation.numero = record.value.numero ?? '';
     if (action === 'orden') {
         operation.forma_pago = 'contado';
@@ -518,6 +522,14 @@ async function saveAction() {
             municipios.value = catalog.data;
             newMunicipality.value = '';
             actionPanel.value = '';
+            return;
+        }
+        if (action === 'entrega') {
+            await api('inventario/entregas-pagadas', {
+                method: 'POST',
+                body: JSON.stringify({ ...operation, titulos: [record.value.id] }),
+            });
+            refresh = true;
             return;
         }
         if (action === 'numero') {
@@ -791,6 +803,7 @@ watch(busy, loading => {
                         </div>
                     </div>
                     <div class="expediente-actions">
+                        <button v-if="!preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="busy" @click="showAction('entrega')">Marcar como entregado</button>
                         <button v-if="!preview" type="button" class="link" :disabled="busy" @click="showAction('numero')">Editar N.º del título</button>
                         <button class="primary" :disabled="busy" @click="showAction('movimientos')">Ver movimientos</button>
                         <button v-if="order && Number(order.saldo) > 0" class="primary" :disabled="busy" @click="showAction('abono')">Registrar abono</button>
@@ -801,7 +814,15 @@ watch(busy, loading => {
                     </div>
                     <section v-if="actionPanel && actionPanel !== 'municipio'" class="card">
                         <h2>{{ detailsAction }}</h2>
-                        <form v-if="actionPanel === 'numero'" class="title-form" @submit.prevent="saveAction">
+                        <form v-if="actionPanel === 'entrega'" class="title-form" @submit.prevent="saveAction">
+                            <label>Fecha de entrega<input v-model="operation.fecha" type="date" required></label>
+                            <label>Entregado a<input v-model.trim="operation.destino" maxlength="150" required></label>
+                            <div class="form-actions">
+                                <button class="primary" :disabled="busy">Confirmar entrega</button>
+                                <button type="button" class="link" :disabled="busy" @click="actionPanel = ''">Cancelar</button>
+                            </div>
+                        </form>
+                        <form v-else-if="actionPanel === 'numero'" class="title-form" @submit.prevent="saveAction">
                             <label>N.º del título<input v-model="operation.numero" type="number" min="1" max="4294967295" step="1" required></label>
                             <div class="form-actions">
                                 <button class="primary" :disabled="busy">Guardar número</button>
