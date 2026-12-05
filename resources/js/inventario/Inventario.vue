@@ -779,12 +779,12 @@ watch(busy, loading => {
                         <label class="registro-campo-ancho"><span>Nombre completo o razón social <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="newBeneficiary.nombre" maxlength="200" required></label>
                         <label>Tipo de beneficiario<select v-model="newBeneficiary.tipo"><option value="persona">Persona</option><option value="empresa_campesina">Empresa campesina</option></select></label>
                         <label>
-                            <span>Identidad <span v-if="newBeneficiary.tipo === 'persona'" class="registro-requerido" aria-hidden="true">*</span></span>
-                            <input v-model.trim="newBeneficiary.identidad" maxlength="30" :required="newBeneficiary.tipo === 'persona'" :pattern="newBeneficiary.tipo === 'persona' ? '.*\\S.*' : undefined">
+                            <span>Identidad <span class="registro-requerido" aria-hidden="true">*</span></span>
+                            <input v-model.trim="newBeneficiary.identidad" maxlength="30" required pattern=".*\S.*">
                         </label>
                         <label>
-                            <span>RTN <span v-if="newBeneficiary.tipo === 'empresa_campesina'" class="registro-requerido" aria-hidden="true">*</span></span>
-                            <input v-model.trim="newBeneficiary.rtn" maxlength="20" :required="newBeneficiary.tipo === 'empresa_campesina'" pattern="[0-9\-]+">
+                            <span>RTN (opcional)</span>
+                            <input v-model.trim="newBeneficiary.rtn" maxlength="20" pattern="[0-9\-]+">
                         </label>
                         <label>Teléfono<input v-model.trim="newBeneficiary.telefono" type="tel" maxlength="30"></label>
                         <label class="registro-campo-completo">Dirección<input v-model.trim="newBeneficiary.direccion" maxlength="255"></label>

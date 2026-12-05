@@ -25,7 +25,10 @@ class BeneficiarioRequest extends FormRequest
 
         return [
             'nombre' => [$req, 'string', 'max:200'],
-            'identidad' => ['nullable', 'string', 'max:30'],
+            'identidad' => [
+                Rule::requiredIf(fn () => $this->isMethod('post') && $this->input('tipo') === 'empresa_campesina'),
+                'nullable', 'string', 'max:30',
+            ],
             'rtn' => ['nullable', 'string', 'max:20', 'regex:/^[0-9\-]+$/'],
             'sexo' => ['nullable', Rule::in(['masculino', 'femenino'])],
             'telefono' => ['nullable', 'string', 'max:30'],
@@ -37,6 +40,7 @@ class BeneficiarioRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'identidad.required' => 'La identidad es obligatoria para registrar una empresa campesina.',
             'rtn.regex' => 'El RTN solo puede llevar números y guiones.',
             'rtn.max' => 'El RTN no puede tener más de 20 caracteres.',
         ];
