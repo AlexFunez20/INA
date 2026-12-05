@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AnularTituloRequest;
 use App\Http\Requests\TituloRequest;
 use App\Http\Resources\TituloResource;
+use App\Models\MovimientoInventario;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -21,12 +22,25 @@ class TituloController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $titulos = Titulo::with(self::RELACIONES)
-            ->filtrar($this->filtros($request))
+        $filtros = $this->filtros($request);
+        $base = Titulo::query()->filtrar($filtros);
+        $titulos = (clone $base)->with(self::RELACIONES)
             ->orderByDesc('id')
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 
-        return $this->paginated($titulos, TituloResource::class);
+        $extra = [];
+        if (isset($filtros['registro_desde'], $filtros['registro_hasta'])) {
+            $confirmadas = MovimientoInventario::where('tipo', MovimientoInventario::ENTRADA)
+                ->whereIn('titulo_id', (clone $base)->select('id'))
+                ->distinct()->count('titulo_id');
+            $extra['ingresos'] = [
+                'registrados' => $titulos->total(),
+                'confirmadas' => $confirmadas,
+                'pendientes' => $titulos->total() - $confirmadas,
+            ];
+        }
+
+        return $this->paginated($titulos, TituloResource::class, $extra);
     }
 
     public function existencias(Request $request): JsonResponse
@@ -109,6 +123,9 @@ class TituloController extends Controller
     {
         $rules = [
             'buscar' => ['nullable', 'string'],
+            'beneficiario' => ['nullable', 'string', 'max:200'],
+            'registro_desde' => ['nullable', 'date_format:Y-m-d'],
+            'registro_hasta' => ['nullable', 'date_format:Y-m-d'],
             'expediente' => ['nullable', 'string'],
             'municipio_id' => ['nullable', 'integer', 'min:1'],
             'tipo_titulo_id' => ['nullable', 'integer', 'min:1'],

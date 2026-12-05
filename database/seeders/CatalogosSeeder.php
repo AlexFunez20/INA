@@ -14,7 +14,7 @@ class CatalogosSeeder extends Seeder
             Municipio::firstOrCreate(['nombre' => $nombre]);
         }
 
-        foreach (['Gratuito', 'Menor de 5 Has'] as $nombre) {
+        foreach (['Gratuito', 'Menor de 5 Has', 'Mayor de 5 Has'] as $nombre) {
             TipoTitulo::firstOrCreate(['nombre' => $nombre]);
         }
     }

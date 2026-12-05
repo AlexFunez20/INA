@@ -77,6 +77,10 @@ class Titulo extends Model
                             ->orWhere('identidad', 'like', "%{$t}%"));
                 });
             })
+            ->when(filled($f['beneficiario'] ?? null), fn ($q) => $q->whereHas('beneficiario', fn ($b) =>
+                $b->where('nombre', 'like', "%{$f['beneficiario']}%")))
+            ->when($f['registro_desde'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '>=', $v))
+            ->when($f['registro_hasta'] ?? null, fn ($q, $v) => $q->whereDate('created_at', '<=', $v))
             ->when(filled($f['expediente'] ?? null), fn ($q) => $q->where('expediente', 'like', "%{$f['expediente']}%"))
             ->when($f['municipio_id'] ?? null, fn ($q, $v) => $q->where('municipio_id', $v))
             ->when($f['tipo_titulo_id'] ?? null, fn ($q, $v) => $q->where('tipo_titulo_id', $v))
