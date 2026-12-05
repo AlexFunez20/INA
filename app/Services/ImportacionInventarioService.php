@@ -248,13 +248,6 @@ class ImportacionInventarioService
         if ($datos['fecha_incoado'] && $datos['fecha_emision'] && $datos['fecha_emision'] < $datos['fecha_incoado']) {
             [$datos['fecha_incoado'], $datos['fecha_emision']] = [$datos['fecha_emision'], $datos['fecha_incoado']];
             $avisos[] = 'Se intercambiaron las fechas de incoación y emisión porque estaban invertidas.';
-        } elseif ($datos['fecha_incoado'] && $datos['fecha_emision'] && $datos['fecha_emision'] === $datos['fecha_incoado']) {
-            if ($prueba) {
-                $avisos[] = "La emisión coincide con la incoación ({$datos['fecha_emision']}). Se guardará vacía en la carga de prueba.";
-                $datos['fecha_emision'] = null;
-            } else {
-                $fallas[] = 'La fecha de emisión debe ser posterior a la fecha de incoación.';
-            }
         }
 
         $datos['es_empresa'] = $datos['tipo'] !== null && preg_match(self::PATRON_EMPRESA, $datos['tipo']) === 1;

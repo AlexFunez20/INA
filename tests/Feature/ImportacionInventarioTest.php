@@ -149,6 +149,19 @@ class ImportacionInventarioTest extends TestCase
         $this->assertSame(['Falta el número de expediente.'], $porFila[17]['errores']);
     }
 
+    public function test_conserva_la_emision_cuando_coincide_con_la_incoacion(): void
+    {
+        $hoja = $this->hoja($this->titulo([
+            'fecha_incoado' => '10/01/2020',
+            'fecha_emision' => '10/01/2020',
+        ]));
+
+        $fila = $this->servicio()->analizar($hoja)['filas'][0];
+
+        $this->assertSame('2020-01-10', $fila['fecha_incoado']);
+        $this->assertSame('2020-01-10', $fila['fecha_emision']);
+    }
+
     public function test_acepta_fechas_de_excel_como_numero_de_serie_y_montos_con_texto(): void
     {
         $hoja = $this->hoja($this->titulo([
