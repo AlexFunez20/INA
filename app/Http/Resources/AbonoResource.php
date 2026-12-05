@@ -12,6 +12,7 @@ class AbonoResource extends JsonResource
         return [
             'id' => $this->id,
             'orden_ingreso_id' => $this->orden_ingreso_id,
+            'banco' => $this->banco,
             'numero_recibo' => $this->numero_recibo,
             'fecha' => $this->fecha?->format('Y-m-d'),
             'valor_tierra' => $this->valor_tierra,

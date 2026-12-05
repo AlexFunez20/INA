@@ -16,6 +16,7 @@ class LibroDiarioResource extends JsonResource
 
         return [
             'id' => $this->id,
+            'banco' => $this->banco,
             'numero_recibo' => $this->numero_recibo,
             'fecha' => $this->fecha?->format('Y-m-d'),
             // Los recibos anulados salen en el libro marcados como NULO y no suman en los totales

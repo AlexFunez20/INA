@@ -20,7 +20,7 @@ class Abono extends Model
     protected $fillable = [
         'numero_recibo', 'fecha',
         'valor_tierra', 'gastos_admon', 'otros_ingresos',
-        'forma_pago', 'descripcion',
+        'forma_pago', 'descripcion', 'banco',
     ];
 
     protected $attributes = ['estado' => self::ESTADO_ACTIVO];
