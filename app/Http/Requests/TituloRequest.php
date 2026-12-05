@@ -71,7 +71,7 @@ class TituloRequest extends FormRequest
             'numero' => ['nullable', 'integer', 'min:1'],
             'expediente' => [$req, 'string', 'max:50',
                 Rule::unique('titulos', 'expediente')->ignore($id)->whereNull('deleted_at')],
-            'beneficiario_id' => [$req, Rule::exists('beneficiarios', 'id')->whereNull('deleted_at')],
+            'beneficiario_id' => [$req, Rule::exists('beneficiarios', 'id')->whereNull('deleted_at')->where(fn ($query) => $query->when(request()->attributes->get('regional_id'), fn ($q, $id) => $q->where('regional_id', $id)))],
             'municipio_id' => [$req, 'exists:municipios,id'],
             'tipo_titulo_id' => ['nullable', 'exists:tipos_titulo,id'],
             'aldea' => ['nullable', 'string', 'max:150'],

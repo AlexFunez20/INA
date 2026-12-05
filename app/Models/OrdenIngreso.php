@@ -12,6 +12,17 @@ use Illuminate\Support\Collection;
 
 class OrdenIngreso extends Model
 {
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::addGlobalScope('regional', function ($query): void {
+            if (request()->attributes->has('regional_id')) {
+                $query->whereHas('titulo');
+            }
+        });
+    }
+
     use RegistraHistorial, SoftDeletes;
 
     protected $table = 'ordenes_ingreso';

@@ -10,6 +10,17 @@ use Illuminate\Database\Eloquent\Builder;
 
 class Abono extends Model
 {
+    protected static function boot(): void
+    {
+        parent::boot();
+
+        static::addGlobalScope('regional', function ($query): void {
+            if (request()->attributes->has('regional_id')) {
+                $query->whereHas('orden.titulo');
+            }
+        });
+    }
+
     use RegistraHistorial, SoftDeletes;
 
     protected $table = 'abonos';

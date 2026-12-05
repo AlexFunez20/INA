@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Regional;
 use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -24,12 +25,16 @@ class AuthController extends Controller
 
         $usuario = User::where('email', $datos['email'])->first();
 
-        if (! $usuario || ! Hash::check($datos['password'], $usuario->password)) {
+        if (! $usuario?->activo || ! Hash::check($datos['password'], $usuario->password)) {
             return $this->error('Usuario o contraseña incorrectos.', 401);
         }
 
+        $vence = now()->addMinutes(config('sanctum.idle_expiration'));
+        $token = $usuario->createToken('api', ['*'], $vence);
+
         return $this->success([
-            'token' => $usuario->createToken('api')->plainTextToken,
+            'token' => $token->plainTextToken,
+            'expira_en' => $vence->toIso8601String(),
             'tipo' => 'Bearer',
             'usuario' => $this->presentar($usuario),
         ], 'Sesión iniciada.');
@@ -51,6 +56,19 @@ class AuthController extends Controller
     public function me(Request $request): JsonResponse
     {
         return $this->success($this->presentar($request->user()));
+    }
+
+    public function renovar(Request $request): JsonResponse
+    {
+        $token = $request->user()->currentAccessToken();
+        if (! $token instanceof PersonalAccessToken) {
+            return $this->error('La sesión no se puede renovar.', 401);
+        }
+
+        $vence = now()->addMinutes(config('sanctum.idle_expiration'));
+        $token->forceFill(['expires_at' => $vence])->save();
+
+        return $this->success(['expira_en' => $vence->toIso8601String()]);
     }
 
     /**
@@ -86,6 +104,11 @@ class AuthController extends Controller
 
     private function presentar(User $usuario): array
     {
-        return ['id' => $usuario->id, 'nombre' => $usuario->name, 'email' => $usuario->email];
+        return ['id' => $usuario->id, 'nombre' => $usuario->name, 'email' => $usuario->email,
+            'regional_id' => $usuario->regional_id,
+            'regional_nombre' => $usuario->regional_id
+                ? Regional::whereKey($usuario->regional_id)->value('nombre')
+                : null,
+            'rol' => $usuario->rol, 'telefono' => $usuario->telefono];
     }
 }

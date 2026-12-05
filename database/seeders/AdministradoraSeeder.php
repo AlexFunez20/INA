@@ -24,6 +24,7 @@ class AdministradoraSeeder extends Seeder
             'name' => env('ADMIN_NOMBRE', 'Administradora INA'),
             'email' => env('ADMIN_EMAIL', 'admin@ina.hn'),
             'password' => $password,
+            'rol' => 'administrador_general',
         ]);
 
         if (! env('ADMIN_PASSWORD')) {

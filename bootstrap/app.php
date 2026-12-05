@@ -18,8 +18,13 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->prependToPriorityList(
+            \Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests::class,
+            \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+        );
+        $middleware->prependToPriorityList(\Illuminate\Routing\Middleware\SubstituteBindings::class, \App\Http\Middleware\RegionalAutorizada::class);
         $middleware->redirectGuestsTo(
-            fn (Request $request) => $request->is('api/*') ? null : route('login')
+            fn (Request $request) => $request->is('api/*') ? null : route('filament.administracion.auth.login')
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {

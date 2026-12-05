@@ -45,7 +45,7 @@ class OrdenIngresoRequest extends FormRequest
         return [
             'numero' => ['required', 'string', 'max:30', Rule::unique('ordenes_ingreso', 'numero')],
             'fecha' => ['required', 'date'],
-            'titulo_id' => ['required', 'integer', Rule::exists('titulos', 'id')->whereNull('deleted_at')],
+            'titulo_id' => ['required', 'integer', Rule::exists('titulos', 'id')->whereNull('deleted_at')->where(fn ($query) => $query->when(request()->attributes->get('regional_id'), fn ($q, $id) => $q->where('regional_id', $id)))],
             'valor_tierra' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],
             'gastos_admon' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],
             'otros_ingresos' => ['required', 'numeric', 'min:0', 'decimal:0,2', 'max:999999999999.99'],

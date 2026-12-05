@@ -44,6 +44,10 @@ class InstitutoPropiedadController extends Controller
         $envio = DB::transaction(function () use ($datos, $ids) {
             $titulos = Titulo::whereIn('id', $ids)->lockForUpdate()->get();
 
+            if ($titulos->count() !== count($ids) || $titulos->pluck('regional_id')->unique()->count() !== 1) {
+                throw ValidationException::withMessages(['titulos' => 'Seleccione títulos de una misma regional autorizada.']);
+            }
+
             $errores = $titulos
                 ->reject(fn (Titulo $t) => in_array($t->estado, [Titulo::ESTADO_EN_EXISTENCIA, Titulo::ESTADO_PAGADO_NO_ENTREGADO], true))
                 ->map(fn (Titulo $t) => "El expediente {$t->expediente} está ".(self::ESTADOS[$t->estado] ?? $t->estado).' y no se puede enviar.')
@@ -54,7 +58,9 @@ class InstitutoPropiedadController extends Controller
                 throw ValidationException::withMessages(['titulos' => $errores]);
             }
 
-            $envio = EnvioIp::create(collect($datos)->only(['fecha', 'referencia', 'responsable', 'observaciones'])->all());
+            $envio = new EnvioIp(collect($datos)->only(['fecha', 'referencia', 'responsable', 'observaciones'])->all());
+            $envio->regional_id = $titulos->first()->regional_id;
+            $envio->save();
 
             foreach ($ids as $id) {
                 $envio->titulos()->create(['titulo_id' => $id]);

@@ -37,11 +37,28 @@ Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttl
 | Autorizacion necesaria
 |--------------------------------------------------------------------------
 */
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::class])->group(function () {
+    Route::middleware([
+        \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+        \App\Http\Middleware\AdministradorGeneral::class,
+    ])
+        ->controller(\App\Http\Controllers\Api\V1\AdministracionRegionalController::class)
+        ->prefix('administracion')->group(function () {
+            Route::get('regionales', 'regionales');
+            Route::get('inventario', 'inventario');
+            Route::get('inventario/resumen', 'resumenInventario');
+            Route::post('regionales', 'crearRegional');
+            Route::put('regionales/{regional}', 'editarRegional');
+            Route::get('usuarios', 'usuarios');
+            Route::post('usuarios', 'crearUsuario');
+            Route::put('usuarios/{usuario}', 'editarUsuario');
+            Route::put('usuarios/{usuario}/password', 'restablecerPassword');
+        });
 
     // Sesión de la administradora
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
+    Route::post('auth/renovar', [AuthController::class, 'renovar']);
     Route::put('auth/password', [AuthController::class, 'cambiarPassword']);
 
     // Panel de resumen
@@ -57,9 +74,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->where(['catalogo' => 'municipios|tipos-titulo|aldeas|ubicaciones-fisicas'])
         ->group(function () {
             Route::get('{catalogo}', [CatalogoMantenimientoController::class, 'index']);
-            Route::post('{catalogo}', [CatalogoMantenimientoController::class, 'store']);
-            Route::put('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'update'])->whereNumber('id');
-            Route::delete('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'destroy'])->whereNumber('id');
+            Route::post('{catalogo}', [CatalogoMantenimientoController::class, 'store'])->middleware(\App\Http\Middleware\AdministradorGeneral::class);
+            Route::put('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'update'])->whereNumber('id')->middleware(\App\Http\Middleware\AdministradorGeneral::class);
+            Route::delete('{catalogo}/{id}', [CatalogoMantenimientoController::class, 'destroy'])->whereNumber('id')->middleware(\App\Http\Middleware\AdministradorGeneral::class);
         });
 
     Route::apiResource('beneficiarios', BeneficiarioController::class);
@@ -77,7 +94,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Órdenes de ingreso, abonos, cuentas de la boleta y deuda (Laura)
     Route::get('cuentas-bancarias', [CuentaBancariaController::class, 'index']);
-    Route::put('cuentas-bancarias/{cuenta}', [CuentaBancariaController::class, 'update']);
+    Route::put('cuentas-bancarias/{cuenta}', [CuentaBancariaController::class, 'update'])->middleware(\App\Http\Middleware\AdministradorGeneral::class);
 
     Route::get('ordenes-ingreso', [OrdenIngresoController::class, 'index']);
     Route::post('ordenes-ingreso', [OrdenIngresoController::class, 'store']);
@@ -123,8 +140,9 @@ Route::middleware('auth:sanctum')->group(function () {
         ->where(['modelo' => 'titulo|beneficiario|orden_ingreso|abono|envio_ip|envio_ip_titulo', 'id' => '[0-9]+']);
 
     // Copias de seguridad de la base de datos (req. 48)
-    Route::get('respaldos', [RespaldoController::class, 'index']);
-    Route::post('respaldos', [RespaldoController::class, 'store']);
+    Route::get('respaldos', [RespaldoController::class, 'index'])->middleware(\App\Http\Middleware\AdministradorGeneral::class);
+    Route::post('respaldos', [RespaldoController::class, 'store'])->middleware(\App\Http\Middleware\AdministradorGeneral::class);
     Route::get('respaldos/{archivo}', [RespaldoController::class, 'descargar'])
+        ->middleware(\App\Http\Middleware\AdministradorGeneral::class)
         ->where('archivo', 'respaldo_[0-9]{8}_[0-9]{6}\.sql\.gz');
 });

@@ -57,6 +57,33 @@ class AuthTest extends TestCase
         $this->postJson('/api/v1/auth/login', [])->assertStatus(422);
     }
 
+    public function test_token_caduca_despues_de_una_hora(): void
+    {
+        $this->administradora();
+        $token = $this->entrar();
+
+        $this->travel(61)->minutes();
+
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertUnauthorized();
+    }
+
+    public function test_actividad_renueva_el_token_vigente(): void
+    {
+        $this->administradora();
+        $token = $this->entrar();
+
+        $this->travel(55)->minutes();
+        $this->withToken($token)->postJson('/api/v1/auth/renovar')->assertOk();
+
+        $this->travel(10)->minutes();
+        app('auth')->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk();
+
+        $this->travel(51)->minutes();
+        app('auth')->forgetGuards();
+        $this->withToken($token)->postJson('/api/v1/auth/renovar')->assertUnauthorized();
+    }
+
     public function test_sin_token_las_rutas_de_la_api_responden_401(): void
     {
         foreach (['municipios', 'titulos', 'beneficiarios', 'ordenes-ingreso', 'mora', 'deuda/total', 'auth/me'] as $ruta) {

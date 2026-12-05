@@ -4,12 +4,14 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Panel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-class User extends Authenticatable
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
@@ -23,6 +25,10 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'rol',
+        'regional_id',
+        'telefono',
+        'activo',
     ];
 
     /**
@@ -40,11 +46,22 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    public function esAdministradorGeneral(): bool
+    {
+        return $this->rol === 'administrador_general';
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $this->activo && $this->esAdministradorGeneral();
+    }
+
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'activo' => 'boolean',
         ];
     }
 }

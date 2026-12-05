@@ -2,11 +2,15 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceARegional;
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class HistorialCambio extends Model
 {
+    use PerteneceARegional;
+
     protected $table = 'historial_cambios';
 
     public const UPDATED_AT = null;

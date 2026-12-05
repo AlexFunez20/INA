@@ -87,6 +87,7 @@ class DeudaController extends Controller
 
         $facturado = DB::table('ordenes_ingreso as o')
             ->join('titulos as t', 't.id', '=', 'o.titulo_id')
+            ->when(request()->attributes->get('regional_id'), fn ($q, $id) => $q->where('t.regional_id', $id))
             ->whereNull('o.deleted_at')
             ->where('o.estado', '!=', OrdenIngreso::ESTADO_ANULADA)
             ->groupBy("t.{$columna}")
@@ -97,6 +98,7 @@ class DeudaController extends Controller
         $abonado = DB::table('abonos as a')
             ->join('ordenes_ingreso as o', 'o.id', '=', 'a.orden_ingreso_id')
             ->join('titulos as t', 't.id', '=', 'o.titulo_id')
+            ->when(request()->attributes->get('regional_id'), fn ($q, $id) => $q->where('t.regional_id', $id))
             ->whereNull('a.deleted_at')
             ->whereNull('o.deleted_at')
             ->where('a.estado', Abono::ESTADO_ACTIVO)

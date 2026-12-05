@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\PerteneceARegional;
 use App\Models\Concerns\RegistraHistorial;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -10,7 +11,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Titulo extends Model
 {
-    use RegistraHistorial, SoftDeletes;
+    use PerteneceARegional, RegistraHistorial, SoftDeletes;
 
     protected $table = 'titulos';
 
