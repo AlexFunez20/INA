@@ -16,7 +16,10 @@ class BalanceController extends Controller
         $grupos = Titulo::query()
             ->join('municipios', 'municipios.id', '=', 'titulos.municipio_id')
             ->leftJoin('tipos_titulo', 'tipos_titulo.id', '=', 'titulos.tipo_titulo_id')
-            ->where('titulos.estado', '!=', Titulo::ESTADO_ANULADO)
+            ->whereIn('titulos.estado', [
+                Titulo::ESTADO_EN_EXISTENCIA,
+                Titulo::ESTADO_PAGADO_NO_ENTREGADO,
+            ])
             ->selectRaw("municipios.nombre as municipio,
                 CASE WHEN titulos.area_has > 5 THEN 'mayores' ELSE 'hasta_cinco' END as tramo,
                 CASE WHEN LOWER(TRIM(tipos_titulo.nombre)) IN ('gratuito', 'gratuitos') THEN 'gratuitos' ELSE 'otros' END as categoria,
