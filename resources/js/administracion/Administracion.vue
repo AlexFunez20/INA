@@ -44,7 +44,7 @@ function populate(item = null, password = false) {
     editing.value = item?.id ?? null;
     resetting.value = password;
     editingProfile.value = item?.rol === 'administrador_general';
-    Object.assign(form, { nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true }, item || {}, { password: '', password_confirmation: '' });
+    Object.assign(form, { nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true }, item || {}, { regional_id: item?.regional_id ?? '', password: '', password_confirmation: '' });
 }
 
 function openForm(item = null, password = false) {
@@ -72,7 +72,7 @@ async function submit() {
             await api('usuarios/' + editing.value + '/password', 'PUT', { password: form.password, password_confirmation: form.password_confirmation });
         } else {
             const { name, email, telefono, regional_id, rol, activo, password, password_confirmation } = form;
-            const data = { name, email, telefono, regional_id, rol, activo };
+            const data = { name, email, telefono, regional_id: regional_id === '' ? null : regional_id, rol, activo };
             if (!editing.value) Object.assign(data, { password, password_confirmation });
             await api(editing.value ? 'usuarios/' + editing.value : 'usuarios', editing.value ? 'PUT' : 'POST', data);
         }
@@ -112,8 +112,8 @@ onMounted(async () => {
                         <label>Nombre<input v-model.trim="form.name" required></label>
                         <label>Correo<input v-model.trim="form.email" type="email" required></label>
                         <label>Teléfono<input v-model.trim="form.telefono" type="tel" maxlength="30"></label>
+                        <label>Regional<select v-model="form.regional_id" :required="!editingProfile"><option value="">{{ editingProfile ? 'Sin regional asignada' : 'Seleccioná una regional' }}</option><option v-for="item in regionales" :key="item.id" :value="item.id">{{ item.nombre }}</option></select></label>
                         <template v-if="!editingProfile">
-                            <label>Regional<select v-model="form.regional_id" required><option value="">Seleccioná una regional</option><option v-for="item in regionales" :key="item.id" :value="item.id">{{ item.nombre }}</option></select></label>
                             <label>Rol<select v-model="form.rol"><option value="operador_regional">Operador regional</option><option value="administrador_regional">Administrador regional</option></select></label>
                             <label>Estado<select v-model="form.activo"><option :value="true">Habilitado</option><option :value="false">Deshabilitado</option></select></label>
                         </template>
@@ -135,7 +135,7 @@ onMounted(async () => {
             <table v-else><thead><tr><th>Usuario</th><th>Teléfono</th><th>Regional</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody><tr v-for="item in usuarios" :key="item.id">
                     <td>{{ item.name }}<br><small>{{ item.email }}</small></td><td>{{ item.telefono || '—' }}</td>
-                    <td>{{ regionales.find(regional => regional.id === item.regional_id)?.nombre || '—' }}</td>
+                    <td>{{ regionales.find(regional => regional.id === item.regional_id)?.nombre || 'Sin regional asignada' }}</td>
                     <td>{{ item.activo ? 'Habilitado' : 'Deshabilitado' }}</td>
                     <td><div class="ina-actions">
                         <button v-if="item.editable" type="button" :disabled="busy" @click="openForm(item)">Editar</button>

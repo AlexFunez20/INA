@@ -72,7 +72,9 @@ class AdministracionRegionalController extends Controller
     public function editarUsuario(Request $request, User $usuario): JsonResponse
     {
         if ($request->user()->is($usuario) && $usuario->esAdministradorGeneral()) {
-            $usuario->update($request->validate($this->reglasPerfil($usuario)));
+            $usuario->update($request->validate($this->reglasPerfil($usuario) + [
+                'regional_id' => ['sometimes', 'nullable', 'integer', 'exists:regionales,id'],
+            ]));
 
             return $this->success($usuario, 'Perfil actualizado.');
         }
