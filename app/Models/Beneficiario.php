@@ -3,15 +3,17 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
+use App\Models\Concerns\PerteneceARegional;
+use App\Models\Concerns\RegistraHistorial;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Beneficiario extends Model
 {
-    use SoftDeletes;
+    use PerteneceARegional, RegistraHistorial, SoftDeletes;
 
-    protected $fillable = ['nombre', 'identidad', 'sexo', 'telefono', 'direccion', 'tipo'];
+    protected $fillable = ['nombre', 'identidad', 'rtn', 'sexo', 'telefono', 'direccion', 'tipo'];
 
     protected function sexo(): Attribute
     {

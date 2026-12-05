@@ -1,0 +1,130 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Regional;
+use App\Models\User;
+use App\Traits\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+class AdministracionRegionalController extends Controller
+{
+    use ApiResponse;
+
+    public function inventario(Request $request, TituloController $titulos): JsonResponse
+    {
+        abort_unless($request->attributes->has('regional_id'), 422, 'Selecciona una regional.');
+
+        return $titulos->index($request);
+    }
+
+    public function resumenInventario(Request $request, PanelController $panel, DeudaController $deuda): JsonResponse
+    {
+        abort_unless($request->attributes->has('regional_id'), 422, 'Selecciona una regional.');
+
+        return $panel->index($deuda);
+    }
+
+    public function regionales(): JsonResponse
+    {
+        return $this->success(Regional::orderBy('nombre')->get());
+    }
+
+    public function crearRegional(Request $request): JsonResponse
+    {
+        return $this->success(Regional::create($request->validate([
+            'nombre' => ['required', 'string', 'max:150', 'unique:regionales'],
+        ])), 'Regional creada.', 201);
+    }
+
+    public function editarRegional(Request $request, Regional $regional): JsonResponse
+    {
+        $regional->update($request->validate([
+            'nombre' => ['required', 'string', 'max:150', Rule::unique('regionales')->ignore($regional)],
+        ]));
+
+        return $this->success($regional, 'Regional actualizada.');
+    }
+
+    public function usuarios(Request $request): JsonResponse
+    {
+        $usuarios = User::orderBy('name')->get([
+            'id', 'name', 'email', 'telefono', 'regional_id', 'rol', 'activo',
+        ])->map(fn (User $usuario) => $usuario->toArray() + [
+            'editable' => ! $usuario->esAdministradorGeneral() || $request->user()->is($usuario),
+        ]);
+
+        return $this->success($usuarios);
+    }
+
+    public function crearUsuario(Request $request): JsonResponse
+    {
+        $datos = $this->validarUsuario($request);
+        $datos += $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
+
+        return $this->success(User::create($datos), 'Usuario creado.', 201);
+    }
+
+    public function editarUsuario(Request $request, User $usuario): JsonResponse
+    {
+        if ($request->user()->is($usuario) && $usuario->esAdministradorGeneral()) {
+            $usuario->update($request->validate($this->reglasPerfil($usuario)));
+
+            return $this->success($usuario, 'Perfil actualizado.');
+        }
+
+        $this->autorizarEdicion($request, $usuario);
+        $datos = $this->validarUsuario($request, $usuario);
+
+        DB::transaction(function () use ($usuario, $datos): void {
+            $usuario->update($datos);
+            if ($usuario->wasChanged(['activo', 'regional_id', 'rol'])) {
+                $usuario->tokens()->delete();
+            }
+        });
+
+        return $this->success($usuario, 'Usuario actualizado.');
+    }
+
+    public function restablecerPassword(Request $request, User $usuario): JsonResponse
+    {
+        $this->autorizarEdicion($request, $usuario);
+        $datos = $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
+
+        DB::transaction(function () use ($usuario, $datos): void {
+            $usuario->update($datos);
+            $usuario->tokens()->delete();
+        });
+
+        return $this->success(null, 'Contraseña restablecida.');
+    }
+
+    private function autorizarEdicion(Request $request, User $usuario): void
+    {
+        abort_if($usuario->esAdministradorGeneral() || $request->user()->is($usuario), 403);
+    }
+
+    private function validarUsuario(Request $request, ?User $usuario = null): array
+    {
+        return $request->validate($this->reglasPerfil($usuario) + [
+            'regional_id' => ['required', 'integer', 'exists:regionales,id'],
+            'rol' => ['required', Rule::in(['operador_regional', 'administrador_regional'])],
+            'activo' => ['required', 'boolean'],
+        ]);
+    }
+
+    private function reglasPerfil(?User $usuario): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', $usuario
+                ? Rule::unique('users')->ignore($usuario)
+                : Rule::unique('users')],
+            'telefono' => ['nullable', 'string', 'max:30'],
+        ];
+    }
+}

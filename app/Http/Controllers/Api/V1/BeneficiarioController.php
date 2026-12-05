@@ -26,7 +26,8 @@ class BeneficiarioController extends Controller
                 $term = $filters['buscar'];
 
                 $query->where(fn ($query) => $query->where('nombre', 'like', "%{$term}%")
-                    ->orWhere('identidad', 'like', "%{$term}%"));
+                    ->orWhere('identidad', 'like', "%{$term}%")
+                    ->orWhere('rtn', 'like', "%{$term}%"));
             })
             ->when($filters['tipo'] ?? null, fn ($query, $tipo) => $query->where('tipo', $tipo))
             ->orderBy('nombre')

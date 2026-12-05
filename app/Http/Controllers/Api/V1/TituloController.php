@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\AnularTituloRequest;
 use App\Http\Requests\TituloRequest;
 use App\Http\Resources\TituloResource;
+use App\Models\Abono;
 use App\Models\MovimientoInventario;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
@@ -25,6 +26,9 @@ class TituloController extends Controller
         $filtros = $this->filtros($request);
         $base = Titulo::query()->filtrar($filtros);
         $titulos = (clone $base)->with(self::RELACIONES)
+            ->with(['ordenIngresoVigente' => fn ($query) => $query->withSum([
+                'abonos as total_abonado' => fn ($abonos) => $abonos->where('estado', Abono::ESTADO_ACTIVO),
+            ], 'monto')])
             ->orderByDesc('id')
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 
@@ -105,14 +109,23 @@ class TituloController extends Controller
 
     public function anular(AnularTituloRequest $request, Titulo $titulo): JsonResponse
     {
-        $actualizados = Titulo::whereKey($titulo->getKey())
-            ->where('estado', '!=', Titulo::ESTADO_ANULADO)
-            ->update([
+        // Se trabaja con el modelo (no con un update masivo) para que la anulación quede en el historial de cambios.
+        $anulado = DB::transaction(function () use ($request, $titulo) {
+            $titulo = Titulo::lockForUpdate()->findOrFail($titulo->id);
+
+            if ($titulo->estado === Titulo::ESTADO_ANULADO) {
+                return false;
+            }
+
+            $titulo->forceFill([
                 'estado' => Titulo::ESTADO_ANULADO,
                 'motivo_anulacion' => $request->validated('motivo'),
-            ]);
+            ])->save();
 
-        if ($actualizados === 0) {
+            return true;
+        });
+
+        if (! $anulado) {
             return $this->error('El título ya está anulado.', 422);
         }
 

@@ -8,12 +8,13 @@ use App\Models\Municipio;
 use App\Models\Titulo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ReportesInventarioTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected bool $autenticado = false;
 
     public function test_balance_resumen_y_filtros_usan_los_datos_del_inventario(): void
     {

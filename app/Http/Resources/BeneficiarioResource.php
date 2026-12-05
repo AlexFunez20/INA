@@ -13,6 +13,7 @@ class BeneficiarioResource extends JsonResource
             'id' => $this->id,
             'nombre' => $this->nombre,
             'identidad' => $this->identidad,
+            'rtn' => $this->rtn,
             'sexo' => $this->sexo,
             'telefono' => $this->telefono,
             'direccion' => $this->direccion,
