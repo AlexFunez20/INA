@@ -31,6 +31,22 @@ class ResumenMensualController extends Controller
                 SUM(titulos.valor_tierra) as tierra, SUM(titulos.gastos_admon) as gastos", [$inicio])
             ->groupBy('b.tipo', 'm.tipo', 'mes')->toBase()->get();
 
-        return $this->success(['anio' => $anio, 'grupos' => $grupos]);
+        // Los títulos existentes sin acta de entrada usan la fecha de alta en el inventario.
+        $altasSinEntrada = Titulo::query()
+            ->join('beneficiarios as b', 'b.id', '=', 'titulos.beneficiario_id')
+            ->whereDate('titulos.created_at', '<=', $fin)
+            ->whereNotExists(function ($query): void {
+                $query->selectRaw('1')->from('movimientos_inventario as entrada')
+                    ->whereColumn('entrada.titulo_id', 'titulos.id')
+                    ->where('entrada.tipo', MovimientoInventario::ENTRADA);
+            })
+            ->selectRaw("b.tipo as beneficiario, ? as tipo,
+                CASE WHEN DATE(titulos.created_at) < ? THEN '00' ELSE SUBSTR(titulos.created_at, 6, 2) END as mes,
+                COUNT(*) as cantidad, SUM(titulos.area_has) as hectareas,
+                SUM(titulos.valor_tierra) as tierra, SUM(titulos.gastos_admon) as gastos",
+                [MovimientoInventario::ENTRADA, $inicio])
+            ->groupBy('b.tipo', 'mes')->toBase()->get();
+
+        return $this->success(['anio' => $anio, 'grupos' => $grupos->concat($altasSinEntrada)]);
     }
 }

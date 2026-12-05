@@ -102,9 +102,14 @@ class TituloController extends Controller
 
     public function update(TituloRequest $request, Titulo $titulo): JsonResponse
     {
-        $titulo->update($request->validated());
+        return DB::transaction(function () use ($request, $titulo) {
+            $titulo = Titulo::lockForUpdate()->findOrFail($titulo->id);
+            abort_if($titulo->estado === Titulo::ESTADO_ENTREGADO, 422, 'El título ya fue entregado.');
 
-        return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título actualizado.');
+            $titulo->update($request->validated());
+
+            return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título actualizado.');
+        }, 3);
     }
 
     public function anular(AnularTituloRequest $request, Titulo $titulo): JsonResponse

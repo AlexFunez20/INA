@@ -142,7 +142,7 @@ const columns = computed(() => ({
         ['tierra','Valor tierra'], ['gastos','Gastos adm.'], ['saldo','Saldo actual'], ['pagado','Valor pagado'],
         ['corte','Al'], ['dias','Días'], ['anios','Años'], ['cuota','Valor cuota'], ['mora','Mora']],
     aldia: [['nombre','Empresa'], ['rtn','RTN'], ['telefono','Teléfono'], ['ordenes','Órdenes'], ['saldo','Saldo de tierra y gastos']],
-    diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado','Estado']],
+    diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado_cobro','Estado']],
     tegus: [['expediente','Expediente'], ['beneficiario','Beneficiario'], ['municipio','Municipio'], ['referencia','Referencia'], ['fecha_envio','Fecha de envío'], ['dias_en_ip','Días en el IP']],
     movimientos: [['fecha','Fecha'], ['expediente','Expediente'], ['tipo','Movimiento'], ['lugar','Procedencia o destino'], ['responsable','Responsable']],
 })[page.value] || []);
@@ -824,16 +824,16 @@ watch(busy, loading => {
                         </div>
                     </div>
                     <div class="expediente-actions">
-                        <button v-if="!preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="busy" @click="showAction('entrega')">Marcar como entregado</button>
-                        <button v-if="!preview" type="button" class="link" :disabled="busy" @click="showAction('numero')">Editar N.º del título</button>
-                        <button class="primary" :disabled="busy" @click="showAction('movimientos')">Ver movimientos</button>
-                        <button v-if="order && Number(order.saldo) > 0" class="primary" :disabled="busy" @click="showAction('abono')">Registrar abono</button>
-                        <button class="primary" :disabled="busy" @click="showAction('ip')">Ver envíos al IP</button>
-                        <button class="primary" :disabled="busy || Boolean(order) || record.estado === 'anulado'" @click="showAction('orden')">Crear orden de ingreso</button>
-                        <p v-if="!order && record.estado !== 'anulado'" class="pending-order">Creá una orden de ingreso para habilitar los abonos.</p>
-                        <button v-if="order" class="primary" :disabled="busy || preview" @click="downloadBill">Pago con Banadesa</button>
+                        <button v-if="!preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('entrega')">Marcar como entregado</button>
+                        <button v-if="!preview" type="button" class="link" :disabled="record.estado === 'entregado' || busy" @click="showAction('numero')">Editar N.º del título</button>
+                        <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('movimientos')">Ver movimientos</button>
+                        <button v-if="order && Number(order.saldo) > 0" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('abono')">Registrar abono</button>
+                        <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('ip')">Ver envíos al IP</button>
+                        <button class="primary" :disabled="record.estado === 'entregado' || busy || Boolean(order) || record.estado === 'anulado'" @click="showAction('orden')">Crear orden de ingreso</button>
+                        <p v-if="!order && !['anulado', 'entregado'].includes(record.estado)" class="pending-order">Creá una orden de ingreso para habilitar los abonos.</p>
+                        <button v-if="order" class="primary" :disabled="record.estado === 'entregado' || busy || preview" @click="downloadBill">Pago con Banadesa</button>
                     </div>
-                    <section v-if="actionPanel && actionPanel !== 'municipio'" class="card">
+                    <section v-if="record.estado !== 'entregado' && actionPanel && actionPanel !== 'municipio'" class="card">
                         <h2>{{ detailsAction }}</h2>
                         <form v-if="actionPanel === 'entrega'" class="title-form" @submit.prevent="saveAction">
                             <label>Fecha de entrega<input v-model="operation.fecha" type="date" required></label>
@@ -934,6 +934,7 @@ watch(busy, loading => {
                         <td v-for="[key] in columns" :key="key">
                             <button v-if="page === 'diario' && key === 'numero_recibo'" class="link" @click="receipt = item">{{ item[key] }}</button>
                             <button v-else-if="['tegus', 'empresas'].includes(page) && key === 'expediente'" type="button" class="link" :disabled="busy" @click="openRecord({ id: item.titulo_id ?? item.id })">{{ item[key] }}</button>
+                            <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>
                         </td>
                     </tr></tbody>
