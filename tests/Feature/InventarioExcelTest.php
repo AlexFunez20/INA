@@ -60,6 +60,11 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('REGIONAL DE: ATLÁNTIDA', $mora->getCell('B5')->getValue());
         $this->assertContains('B6:G6', $mora->getMergeCells());
 
+        $this->assertSame('000000', $mora->getStyle('B4')->getFont()->getColor()->getRGB());
+        $this->assertSame('FCE9D9', $mora->getStyle('B9')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('D7EBEF', $mora->getStyle('B25')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('FF0000', $mora->getStyle('F25')->getFont()->getColor()->getRGB());
+
         $this->assertSame('De 1 a 5 años', $mora->getCell('B10')->getValue());
         $this->assertEquals([1, 200, 1, 200, 1], $mora->rangeToArray('C10:G10', null, false, false)[0]);
         $this->assertSame('100%', $mora->getCell('G10')->getFormattedValue());

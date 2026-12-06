@@ -100,7 +100,20 @@ class HojaInventarioIna implements WithEvents, WithTitle
             }
             $hoja->getStyle('B3:G6')->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
             $hoja->getStyle('B3:G6')->getFont()->setName('Arial')->setBold(true)->setSize(12);
-            $hoja->getStyle('B4')->getFont()->setSize(18)->getColor()->setRGB('000080');
+            $hoja->getStyle('B3:G6')->getFont()->getColor()->setRGB('000000');
+            $hoja->getStyle('B4')->getFont()->setSize(18);
+            foreach ([9, 19] as $fila) {
+                $this->relleno($hoja, "B{$fila}:G{$fila}", 'FCE9D9');
+                $hoja->getStyle("B{$fila}:G{$fila}")->getFont()->getColor()->setRGB('000000');
+            }
+            foreach ([15, 25] as $fila) {
+                $this->relleno($hoja, "B{$fila}:G{$fila}", 'D7EBEF');
+                $hoja->getStyle("B{$fila}:G{$fila}")->getFont()->setBold(true)->getColor()->setRGB('000000');
+            }
+            $hoja->getStyle('F20:F24')->getFont()->getColor()->setRGB('000000');
+            foreach (['F9:F15', 'F19', 'F25'] as $rango) {
+                $hoja->getStyle($rango)->getFont()->getColor()->setRGB('FF0000');
+            }
             $hoja->getStyle('G10:G15')->getNumberFormat()->setFormatCode('0%');
             $hoja->getStyle('G20:G25')->getNumberFormat()->setFormatCode('0%');
 
