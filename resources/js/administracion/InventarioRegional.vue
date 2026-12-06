@@ -191,6 +191,7 @@ onMounted(async () => {
     --sheet-border: #cfded4;
     --sheet-text: #20392f;
     --sheet-accent: #28634f;
+    --sheet-link: #245d49;
     display: grid;
     gap: .65rem;
     min-width: 0;
@@ -203,6 +204,7 @@ onMounted(async () => {
     --sheet-border: #3b5146;
     --sheet-text: #e5efe9;
     --sheet-accent: #397d65;
+    --sheet-link: #a5e3c2;
 }
 .workbook-toolbar, .inventory-toolbar, .inventory-switch, .inventory-pagination {
     display: flex;
@@ -263,8 +265,22 @@ tbody tr:hover { background: var(--sheet-header); }
     color-scheme: inherit;
 }
 :deep(.consulta-ina .filters), :deep(.consulta-ina .expediente-section dd),
-:deep(.consulta-ina tbody tr:hover) { background: var(--sheet-band); color: var(--sheet-text); }
+:deep(.consulta-ina .content .table-wrap tbody tr:nth-child(even)) { background: var(--sheet-band); color: var(--sheet-text); }
 :deep(.consulta-ina input), :deep(.consulta-ina select) { background: var(--sheet); color: var(--sheet-text); border-color: var(--sheet-border); }
 :deep(.consulta-ina .table-wrap th), :deep(.consulta-ina .content header p),
 :deep(.consulta-ina .expediente-section dt), :deep(.consulta-ina .card small) { color: var(--sheet-text); }
+:deep(.consulta-ina .content .table-wrap tbody tr:hover) { background: var(--sheet-header); }
+:deep(.consulta-ina .content .table-wrap td),
+:deep(.consulta-ina .content .filters) { border-color: var(--sheet-border); }
+:deep(.consulta-ina .content .link) { color: var(--sheet-link); }
+:deep(.consulta-ina .content .pager button) {
+    background: var(--sheet);
+    color: var(--sheet-link);
+    border-color: var(--sheet-border);
+}
+:deep(.consulta-ina .content .pager button:disabled) {
+    background: var(--sheet-band);
+    color: var(--sheet-text);
+    opacity: .62;
+}
 </style>
