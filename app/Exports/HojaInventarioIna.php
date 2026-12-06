@@ -6,8 +6,7 @@ use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Concerns\WithTitle;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
-use PhpOffice\PhpSpreadsheet\Style\Border;
-use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class HojaInventarioIna implements WithEvents, WithTitle
@@ -17,6 +16,7 @@ class HojaInventarioIna implements WithEvents, WithTitle
         private readonly array $estructura,
         private readonly iterable $filas,
         private readonly array $encabezados,
+        private readonly array $estilos,
     ) {}
 
     public function title(): string
@@ -32,25 +32,18 @@ class HojaInventarioIna implements WithEvents, WithTitle
                 $hoja->getColumnDimension($columna)->setWidth($ancho);
             }
 
-            foreach ($this->estructura['cabeceras'] as $celda => [$valor, $fondo, $negrita]) {
+            foreach ($this->estructura['cabeceras'] as $celda => [$valor]) {
                 $this->escribir($hoja, $celda, $valor);
-                $estilo = $hoja->getStyle($celda);
-                $estilo->getFont()->setBold($negrita);
-                if ($fondo) {
-                    $estilo->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB(substr($fondo, -6));
-                }
             }
-
             foreach ($this->encabezados as $celda => $valor) {
                 $this->escribir($hoja, $celda, $valor);
             }
-
-            $colores = [
-                'Invent EACP' => 'A84242', 'BALANCE' => '31869B', 'Titulos Nuevos' => 'E46C0A',
-                'TIT.RECIB Y ENTREG' => 'FFFF00', 'MORA' => 'A84242', 'RESUMEN' => '60497A',
-            ];
-            if (isset($colores[$this->nombre])) {
-                $hoja->getTabColor()->setRGB($colores[$this->nombre]);
+            foreach ($this->estructura['alto'] as $fila => $alto) {
+                $hoja->getRowDimension($fila)->setRowHeight($alto);
+                $this->estilo($hoja, $fila, $fila, $fila);
+            }
+            if ($this->estructura['pestania']) {
+                $hoja->getTabColor()->setRGB($this->estructura['pestania']);
             }
 
             if (in_array($this->nombre, ['INVENTARIO', 'RESUMEN'], true)) {
@@ -72,8 +65,11 @@ class HojaInventarioIna implements WithEvents, WithTitle
             }
 
             if ($ultima >= $inicio) {
-                foreach ($this->estructura['formatos'] as $columna => $formato) {
-                    $hoja->getStyle("{$columna}{$inicio}:{$columna}{$ultima}")->getNumberFormat()->setFormatCode($formato);
+                $this->estilo($hoja, 'datos', $inicio, $ultima);
+                foreach ($this->estructura['alto'] as $fila => $alto) {
+                    if ($fila >= $inicio && $fila <= $ultima) {
+                        $this->estilo($hoja, $fila, $fila, $fila);
+                    }
                 }
             }
 
@@ -85,9 +81,6 @@ class HojaInventarioIna implements WithEvents, WithTitle
 
     private function formatearInventario(Worksheet $hoja): void
     {
-        $hoja->getStyle('C4')->getFont()->setBold(true)->getColor()->setRGB('FF0000');
-        $hoja->getStyle('C5')->getFont()->setBold(true)->getColor()->setRGB('0000FF');
-        $hoja->getStyle('B6')->getFont()->setName('Courier New');
         $inicio = $this->estructura['inicio'];
         $fila = $inicio - 2;
 
@@ -99,14 +92,10 @@ class HojaInventarioIna implements WithEvents, WithTitle
             }
 
             $segunda = $fila + 1;
-            $hoja->getStyle("A{$fila}:Z{$segunda}")->getFont()->setBold(true);
-            $hoja->getStyle("A{$fila}:Z{$segunda}")->getAlignment()->setWrapText(true);
-            $hoja->getRowDimension($fila)->setRowHeight(30);
-            $hoja->getRowDimension($segunda)->setRowHeight(30);
-            $this->fondo($hoja, "C{$fila}:C{$segunda}", 'A6A6A6');
-            $this->fondo($hoja, "M{$fila}:Q{$fila}", 'FFFF00');
-            $this->fondo($hoja, "Q{$segunda}", 'FCE9D9');
-            $hoja->getStyle("M{$fila}:Q{$segunda}")->getFont()->getColor()->setRGB('0000FF');
+            $this->estilo($hoja, 8, $fila, $fila);
+            $this->estilo($hoja, 9, $segunda, $segunda);
+            $hoja->getRowDimension($fila)->setRowHeight($this->estructura['alto'][8]);
+            $hoja->getRowDimension($segunda)->setRowHeight($this->estructura['alto'][9]);
 
             $primera = $fila + 2;
             $total = $primera + $municipio->count();
@@ -121,23 +110,18 @@ class HojaInventarioIna implements WithEvents, WithTitle
             foreach (['G' => 6, 'J' => 9, 'K' => 10, 'L' => 11, 'Q' => 16] as $columna => $indice) {
                 $hoja->setCellValue($columna.$total, $municipio->sum(fn ($datos) => $datos[$indice]));
             }
-            foreach ($this->estructura['formatos'] as $columna => $formato) {
-                $hoja->getStyle("{$columna}{$primera}:{$columna}{$total}")->getNumberFormat()->setFormatCode($formato);
-            }
-            $ultima = $total - 1;
-            $this->fondo($hoja, "C{$primera}:C{$ultima}", 'FFFF00');
-            $this->fondo($hoja, "Q{$primera}:Q{$ultima}", 'FFFF00');
-            $hoja->getStyle("Q{$primera}:Q{$ultima}")->getFont()->getColor()->setRGB('FF0000');
-            $this->fondo($hoja, "A{$total}:Z{$total}", 'FFFF00');
-            $hoja->getStyle("A{$total}:Z{$total}")->getFont()->setBold(true);
-            $hoja->getStyle("A{$fila}:Z{$total}")->getBorders()->getAllBorders()->setBorderStyle(Border::BORDER_THIN);
+            $this->estilo($hoja, 'datos', $primera, $total - 1);
+            $this->estilo($hoja, 'subtotal', $total, $total);
             $fila = $total + 5;
         }
     }
 
-    private function fondo(Worksheet $hoja, string $rango, string $color): void
+    private function estilo(Worksheet $hoja, string|int $modelo, int $inicio, int $fin): void
     {
-        $hoja->getStyle($rango)->getFill()->setFillType(Fill::FILL_SOLID)->getStartColor()->setRGB($color);
+        foreach ($this->estructura['estilos'][$modelo] ?? [] as $indice => $estilo) {
+            $columna = Coordinate::stringFromColumnIndex($indice + 1);
+            $hoja->getStyle("{$columna}{$inicio}:{$columna}{$fin}")->applyFromArray($this->estilos[$estilo], false);
+        }
     }
 
     private function escribir(Worksheet $hoja, string|array $celda, mixed $valor): void

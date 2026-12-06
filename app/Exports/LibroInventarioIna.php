@@ -96,8 +96,10 @@ class LibroInventarioIna implements WithMultipleSheets
             'TITULOS EN TEGUS' => ['C5' => $this->regional],
         ];
 
+        $estilos = json_decode(file_get_contents(resource_path('inventario-ina-estilos.json')), true, flags: JSON_THROW_ON_ERROR);
+
         return collect($estructura)->map(fn ($hoja, $nombre) => new HojaInventarioIna(
-            $nombre, $hoja, $datos[$nombre] ?? [], $encabezados[$nombre] ?? [],
+            $nombre, $hoja, $datos[$nombre] ?? [], $encabezados[$nombre] ?? [], $estilos,
         ))->values()->all();
     }
 
