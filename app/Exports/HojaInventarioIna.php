@@ -94,9 +94,13 @@ class HojaInventarioIna implements WithEvents, WithTitle
     private function pulirTabla(Worksheet $hoja, int $inicio, int $ultima, array $filasBalance): void
     {
         if ($this->nombre === 'MORA') {
-            $hoja->mergeCells('B4:G4');
-            $hoja->getStyle('B4')->getAlignment()->setWrapText(true);
-            $hoja->getRowDimension(4)->setRowHeight(42);
+            foreach ([3 => 22, 4 => 36, 5 => 24, 6 => 21] as $fila => $altura) {
+                $hoja->mergeCells("B{$fila}:G{$fila}");
+                $hoja->getRowDimension($fila)->setRowHeight($altura);
+            }
+            $hoja->getStyle('B3:G6')->getAlignment()->setHorizontal('center')->setVertical('center')->setWrapText(true);
+            $hoja->getStyle('B3:G6')->getFont()->setName('Arial')->setBold(true)->setSize(12);
+            $hoja->getStyle('B4')->getFont()->setSize(18)->getColor()->setRGB('000080');
             $hoja->getStyle('G10:G15')->getNumberFormat()->setFormatCode('0%');
             $hoja->getStyle('G20:G25')->getNumberFormat()->setFormatCode('0%');
 

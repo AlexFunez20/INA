@@ -49,13 +49,14 @@ class HojaConsolidadaIna implements WithEvents, WithTitle
                     }
 
                     $inicioDatos = $inicio;
-                    if (! in_array($this->nombre, ['INVENTARIO', 'RESUMEN'], true)) {
+                    $esInventario = in_array($this->nombre, ['INVENTARIO', 'RESUMEN'], true);
+                    if (! $esInventario && $this->nombre !== 'MORA') {
                         $destino->mergeCells("A{$inicio}:".$temporal->getHighestColumn().$inicio);
                         $destino->setCellValue("A{$inicio}", 'REGIONAL DE: '.mb_strtoupper($regional));
                         $destino->getStyle("A{$inicio}")->getFont()->setBold(true)->setSize(14)->getColor()->setRGB('0000CC');
                         $destino->getRowDimension($inicio)->setRowHeight(23);
                         $inicioDatos++;
-                    } else {
+                    } elseif ($esInventario) {
                         foreach ([1, 3, 4, 5, 6] as $fila) {
                             $columna = $fila === 6 ? 'B' : 'C';
                             $temporal->mergeCells("{$columna}{$fila}:L{$fila}");

@@ -56,6 +56,10 @@ class InventarioExcelTest extends TestCase
         $this->assertSame(1, $libro->getSheetByName('BALANCE')->getCell('C11')->getValue());
         $this->assertSame(1, $libro->getSheetByName('TIT.RECIB Y ENTREG')->getCell('S21')->getValue());
         $mora = $libro->getSheetByName('MORA');
+        $this->assertSame('MORA POR ANTIGÜEDAD DE TÍTULOS DE PROPIEDAD', $mora->getCell('B4')->getValue());
+        $this->assertSame('REGIONAL DE: ATLÁNTIDA', $mora->getCell('B5')->getValue());
+        $this->assertContains('B6:G6', $mora->getMergeCells());
+
         $this->assertSame('De 1 a 5 años', $mora->getCell('B10')->getValue());
         $this->assertEquals([1, 200, 1, 200, 1], $mora->rangeToArray('C10:G10', null, false, false)[0]);
         $this->assertSame('100%', $mora->getCell('G10')->getFormattedValue());

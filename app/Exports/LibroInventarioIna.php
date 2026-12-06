@@ -94,7 +94,11 @@ class LibroInventarioIna implements WithMultipleSheets
             'Invent EACP' => ['B3' => $this->regional],
             'BALANCE' => ['B6' => $this->regional],
             'TIT.RECIB Y ENTREG' => ['B4' => $this->regional.' · '.$mensual['anio']],
-            'MORA' => ['B5' => $this->regional.' · '.$this->corte],
+            'MORA' => [
+                'B4' => 'MORA POR ANTIGÜEDAD DE TÍTULOS DE PROPIEDAD',
+                'B5' => 'REGIONAL DE: '.mb_strtoupper($this->regional),
+                'B6' => mb_strtoupper('Al '.$fechaCorte),
+            ],
             'TITULOS EN TEGUS' => ['C5' => $this->regional],
         ];
 
