@@ -598,6 +598,18 @@ function saveBillFile(blob, orderNumber) {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+async function descargarInventario(reporte = '') {
+    await run(async () => {
+        const path = reporte ? 'reportes/' + reporte + '/excel' : 'inventario/excel';
+        const blob = await api(path, { blob: true, headers: { Accept: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' } });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = reporte ? 'reporte-' + reporte + '.xlsx' : 'INA-inventario-regional.xlsx';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+}
 async function downloadBill() {
     await run(async () => {
         const { id, numero } = order.value;
@@ -713,6 +725,7 @@ watch(busy, loading => {
                 </div>
                 <div v-if="['panel', 'nuevos'].includes(page)" class="expediente-actions">
                     <button v-if="page === 'panel' && (canImport || preview)" class="link" :disabled="busy" @click="choose('importar')">Importar Excel</button>
+                    <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
                     <button class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
                 </div>
                 <button v-if="page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>

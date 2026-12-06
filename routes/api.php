@@ -55,6 +55,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
             Route::put('usuarios/{usuario}/password', 'restablecerPassword');
         });
 
+    Route::get('inventario/excel', \App\Http\Controllers\Api\V1\InventarioExcelController::class);
+
     // Sesión de la administradora
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('auth/me', [AuthController::class, 'me']);
