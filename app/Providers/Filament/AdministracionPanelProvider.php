@@ -31,6 +31,7 @@ class AdministracionPanelProvider extends PanelProvider
             ->id('administracion')
             ->path('admin')
             ->login(AccesoAdministracion::class)
+            ->profile(\App\Filament\Pages\PerfilAdministracion::class)
             ->brandName('INA-Gestión Agraria Admin')
             ->favicon(fn () => asset('favicon.ico').'?v=ina-emblema')
             ->colors(['primary' => Color::hex('#28634f')])
