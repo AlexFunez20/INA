@@ -143,6 +143,9 @@ onMounted(async () => {
         </div>
         <p v-if="error" role="alert">{{ error }}</p>
         <section v-if="mostrarHoja" class="inventory-sheet" aria-label="Hoja de inventario">
+            <div v-if="vista === 'consolidado'" class="inventory-toolbar">
+                <a class="inventory-download" href="/admin/operaciones-regionales">Comparar regionales</a>
+            </div>
             <form v-if="vista === 'consolidado'" class="inventory-toolbar" @submit.prevent="load()">
                 <label>Alta desde<input v-model="desde" type="date" :max="hasta || undefined"></label>
                 <label>Alta hasta<input v-model="hasta" type="date" :min="desde || undefined"></label>

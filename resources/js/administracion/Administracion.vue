@@ -130,7 +130,7 @@ onMounted(async () => {
         <div class="ina-box ina-scroll">
             <p v-if="busy" role="status">Cargando…</p>
             <table v-if="regionalMode"><thead><tr><th>Regional</th><th>Acciones</th></tr></thead>
-                <tbody><tr v-for="item in regionales" :key="item.id"><td>{{ item.nombre }}</td><td><button type="button" :disabled="busy" @click="openForm(item)">Editar</button></td></tr></tbody>
+                <tbody><tr v-for="item in regionales" :key="item.id"><td>{{ item.nombre }}</td><td><div class="ina-actions"><button type="button" :disabled="busy" @click="openForm(item)">Editar</button><a :href="'/admin/operaciones-regionales?seccion=relevo&regional=' + item.id">Relevo de operadores</a></div></td></tr></tbody>
             </table>
             <table v-else><thead><tr><th>Usuario</th><th>Teléfono</th><th>Regional</th><th>Estado</th><th>Acciones</th></tr></thead>
                 <tbody><tr v-for="item in usuarios" :key="item.id">

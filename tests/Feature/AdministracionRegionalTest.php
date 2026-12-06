@@ -18,6 +18,40 @@ class AdministracionRegionalTest extends TestCase
 
     protected bool $autenticado = false;
 
+    public function test_operaciones_administrativas(): void
+    {
+        $this->withoutVite();
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $regional = Regional::firstOrFail();
+        $saliente = User::factory()->create(['rol' => 'operador_regional', 'regional_id' => $regional->id]);
+        $entrante = User::factory()->create(['rol' => 'operador_regional', 'regional_id' => Regional::create(['nombre' => 'Otra'])->id]);
+        $saliente->createToken('prueba');
+        $titulo = Titulo::create([
+            'expediente' => 'EXP-PENDIENTE', 'beneficiario_id' => Beneficiario::create(['nombre' => 'Prueba regional'])->id,
+            'municipio_id' => Municipio::create(['nombre' => 'Municipio de prueba'])->id,
+        ]);
+        $this->actingAs($saliente, 'web')->get('/admin/operaciones-regionales')->assertForbidden();
+        $this->actingAs(User::factory()->create(), 'web')->get('/admin/operaciones-regionales')->assertOk();
+
+        $pagina = \Livewire\Livewire::test(\App\Filament\Pages\OperacionesRegionales::class)
+            ->call('verIndicador', $regional->id, 'recibidos')->assertSee($titulo->expediente)
+            ->call('seleccionar', 'revision')->assertSee('Fecha de registro INA')
+            ->call('verExpediente', $titulo->id)->assertSee('Prueba regional')
+            ->call('seleccionar', 'relevo')
+            ->set('saliente', $saliente->id)->set('entrante', $entrante->id)->call('relevar')->assertHasNoErrors();
+        $this->assertFalse($saliente->fresh()->activo);
+        $this->assertSame(0, $saliente->tokens()->count());
+        $this->assertEquals($regional->id, $entrante->fresh()->regional_id);
+
+        $pagina->call('seleccionar', 'cierres')->call('cerrarMes')->assertHasNoErrors();
+        $cierre = \Illuminate\Support\Facades\DB::table('cierres_regionales')->first();
+        $this->assertNotNull($cierre);
+        $pagina->call('cerrarMes')->assertSee('Ya existe un cierre');
+        $this->assertDatabaseCount('cierres_regionales', 1);
+        $pagina->call('descargarCierre', $cierre->id)->assertFileDownloaded();
+    }
+
+
     public function test_operador_solo_puede_consultar_expedientes_de_su_regional(): void
     {
         $regional = Regional::firstOrFail();

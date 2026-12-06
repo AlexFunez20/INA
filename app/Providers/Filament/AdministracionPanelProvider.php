@@ -6,6 +6,7 @@ use App\Filament\Pages\AccesoAdministracion;
 use App\Filament\Pages\HistorialCambios;
 use App\Filament\Pages\InventarioRegional;
 use App\Filament\Pages\InicioAdministrativo;
+use App\Filament\Pages\OperacionesRegionales;
 use App\Filament\Pages\Regionales;
 use App\Filament\Pages\Usuarios;
 use Filament\Http\Middleware\Authenticate;
@@ -37,7 +38,7 @@ class AdministracionPanelProvider extends PanelProvider
             ->favicon(fn () => asset('favicon.ico').'?v=ina-emblema')
             ->colors(['primary' => Color::hex('#28634f')])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.estilo-ina'))
-            ->pages([InicioAdministrativo::class, Regionales::class, Usuarios::class, InventarioRegional::class, HistorialCambios::class])
+            ->pages([InicioAdministrativo::class, Regionales::class, Usuarios::class, InventarioRegional::class, HistorialCambios::class, OperacionesRegionales::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,
