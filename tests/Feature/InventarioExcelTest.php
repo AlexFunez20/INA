@@ -11,6 +11,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 use Tests\TestCase;
 
 class InventarioExcelTest extends TestCase
@@ -29,9 +30,11 @@ class InventarioExcelTest extends TestCase
 
             $titulo = new Titulo([
                 'expediente' => 'EXP-'.$regional->id, 'beneficiario_id' => $persona->id,
-                'municipio_id' => $municipio->id, 'valor_tierra' => 200, 'gastos_admon' => 0,
+                'municipio_id' => $municipio->id, 'valor_tierra' => 200, 'gastos_admon' => $regional->is($otra) ? 35 : 0,
             ]);
             $titulo->regional_id = $regional->id;
+            $titulo->fecha_incoado = '2025-01-01';
+            $titulo->ina_fecha = $regional->is($sede) ? '2025-01-31' : null;
             $titulo->save();
         }
 
@@ -68,6 +71,11 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
         $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $hoja->getCell('B10')->getDataType());
+        $this->assertSame(now()->toDateString(), Date::excelToDateTimeObject($hoja->getCell('M10')->getValue())->format('Y-m-d'));
+        $this->assertEquals(30, $hoja->getCell('N10')->getValue());
+        $this->assertEqualsWithDelta(30 / 360, $hoja->getCell('O10')->getValue(), 0.0000001);
+        $this->assertEquals(200, $hoja->getCell('Q10')->getValue());
+
         $zip = new \ZipArchive();
         $zip->open($regional->baseResponse->getFile()->getPathname());
         $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
@@ -97,6 +105,10 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('EXP-'.$otra->id, $inventario[$segunda + 5]);
         $this->assertSame('Fecha de alta', $hoja->getCell('AA'.($segunda + 5))->getValue());
         $this->assertSame('dd/mm/yyyy', $hoja->getStyle('AA'.($segunda + 6))->getNumberFormat()->getFormatCode());
+
+        $this->assertNull($hoja->getCell('N'.($segunda + 6))->getValue());
+        $this->assertNull($hoja->getCell('O'.($segunda + 6))->getValue());
+        $this->assertEquals(235, $hoja->getCell('Q'.($segunda + 6))->getValue());
 
         foreach (['BALANCE', 'LIBRO DIARIO', 'TIT.RECIB Y ENTREG'] as $nombre) {
             $reporte = $libroConsolidado->getSheetByName($nombre);

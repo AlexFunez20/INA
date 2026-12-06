@@ -88,16 +88,22 @@ class InventarioExport extends DefaultValueBinder implements FromQuery, WithCust
         $fecha = fn ($valor) => $valor === null ? null : Date::dateTimeToExcel($valor);
         $monto = fn ($valor) => $valor === null ? null : (float) $valor;
 
+        $alta = $fecha($titulo->created_at?->copy()->startOfDay());
+        $incoacion = $fecha($titulo->fecha_incoado);
+        $registroIna = $fecha($titulo->ina_fecha);
+        $dias = $registroIna !== null && $incoacion !== null ? (int) ($registroIna - $incoacion) : null;
+        $moraInventario = round((float) $titulo->valor_tierra + (float) $titulo->gastos_admon, 2);
+
         $fila = [
             $titulo->numero, $beneficiario?->nombre, $titulo->expediente, $beneficiario?->identidad,
             $titulo->municipio?->nombre, $titulo->aldea, $monto($titulo->area_has),
-            $fecha($titulo->fecha_incoado), $fecha($titulo->fecha_emision),
+            $incoacion, $fecha($titulo->fecha_emision),
             $monto($titulo->valor_tierra), $monto($titulo->gastos_admon), $monto($titulo->total),
-            $mora ? Date::PHPToExcel(new \DateTimeImmutable($this->corte)) : null, $mora['dias'] ?? null, $mora['anios'] ?? null,
+            $alta, $dias, $dias === null ? null : $dias / 360,
             isset($mora['cuota_c']) ? $mora['cuota_c'] / 100 : null,
-            isset($mora['mora_c']) ? $mora['mora_c'] / 100 : null,
+            $moraInventario,
             $titulo->reg_prop_numero, $titulo->reg_prop_tomo, $fecha($titulo->reg_prop_fecha),
-            $titulo->ina_numero, $titulo->ina_lista, $titulo->ina_rollo, $fecha($titulo->ina_fecha),
+            $titulo->ina_numero, $titulo->ina_lista, $titulo->ina_rollo, $registroIna,
             $beneficiario?->tipo === 'empresa_campesina' ? 'EMPRESA CAMPESINA' : 'PERSONA', $titulo->observaciones,
             $beneficiario?->rtn, $beneficiario?->telefono, $titulo->tipoTitulo?->nombre,
             $titulo->estado, $titulo->ubicacion_fisica, $orden?->numero, $orden?->num_cuotas,
@@ -105,7 +111,7 @@ class InventarioExport extends DefaultValueBinder implements FromQuery, WithCust
         ];
 
         return $this->regional === null
-            ? [$titulo->regional_nombre, $fecha($titulo->created_at?->copy()->startOfDay()), ...$fila]
+            ? [$titulo->regional_nombre, $alta, ...$fila]
             : $fila;
     }
 

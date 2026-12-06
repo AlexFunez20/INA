@@ -84,6 +84,7 @@ class HojaInventarioIna implements WithEvents, WithTitle
         }
 
         $this->pulirTabla($hoja, $inicio, $ultima, $filasBalance);
+        $this->formatoCalculoMora($hoja, $inicio, $ultima);
 
         if ($this->nombre === 'Hoja1') {
             $hoja->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
@@ -212,6 +213,7 @@ class HojaInventarioIna implements WithEvents, WithTitle
             }
             $this->estilo($hoja, 'datos', $primera, $total - 1);
             $this->estilo($hoja, 'subtotal', $total, $total);
+            $this->formatoCalculoMora($hoja, $primera, $total);
             if ($this->consolidado) {
                 $hoja->getStyle("AA{$primera}:AA".($total - 1))->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                 $hoja->getStyle('AA'.$segunda)->getFont()->setBold(true);
@@ -220,6 +222,23 @@ class HojaInventarioIna implements WithEvents, WithTitle
         }
 
         return $fila;
+    }
+
+    private function formatoCalculoMora(Worksheet $hoja, int $inicio, int $fin): void
+    {
+        if ($fin < $inicio) {
+            return;
+        }
+
+        $columnas = match ($this->nombre) {
+            'INVENTARIO', 'RESUMEN', 'TITULOS EN TEGUS', 'TIT PAGADOS NO ENTREG' => ['M', 'N', 'O', 'Q'],
+            'Invent EACP' => ['U', 'V', 'W', 'Y'],
+            default => [],
+        };
+        foreach ($columnas as $indice => $columna) {
+            $hoja->getStyle("{$columna}{$inicio}:{$columna}{$fin}")->getNumberFormat()
+                ->setFormatCode(['dd/mm/yyyy', '0', '0.########', '#,##0.00'][$indice]);
+        }
     }
 
     private function estilo(Worksheet $hoja, string|int $modelo, int $inicio, int $fin): void
