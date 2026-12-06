@@ -55,6 +55,12 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('EXP-'.$sede->id, $libro->getSheetByName('Titulos Nuevos')->getCell('C10')->getValue());
         $this->assertSame(1, $libro->getSheetByName('BALANCE')->getCell('C11')->getValue());
         $this->assertSame(1, $libro->getSheetByName('TIT.RECIB Y ENTREG')->getCell('S21')->getValue());
+        $mora = $libro->getSheetByName('MORA');
+        $this->assertSame('De 1 a 5 años', $mora->getCell('B10')->getValue());
+        $this->assertEquals([1, 200, 1, 200, 1], $mora->rangeToArray('C10:G10', null, false, false)[0]);
+        $this->assertSame('100%', $mora->getCell('G10')->getFormattedValue());
+        $this->assertEquals([0, 0, 0, 0, null], $mora->rangeToArray('C20:G20', null, false, false)[0]);
+
         $resumen = $libro->getSheetByName('TIT.RECIB Y ENTREG');
         foreach (['C6:I6', 'K6:Q6', 'S6:T6', 'C24:I24', 'K24:Q24', 'S24:T24'] as $rango) {
             $this->assertContains($rango, $resumen->getMergeCells());

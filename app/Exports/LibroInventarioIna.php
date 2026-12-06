@@ -6,8 +6,10 @@ use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\ResumenMensualController;
 use App\Models\Abono;
 use App\Models\MovimientoInventario;
+use App\Models\OrdenIngreso;
 use App\Models\Titulo;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use PhpOffice\PhpSpreadsheet\Shared\Date;
@@ -35,7 +37,6 @@ class LibroInventarioIna implements WithMultipleSheets
 
         $mora = app(MoraController::class);
         $alDia = collect($mora->empresasAlDia($this->request)->getData(true)['data'])->keyBy('id');
-        $antiguedad = $mora->antiguedad($this->request)->getData(true)['data'];
         $mensual = app(ResumenMensualController::class)($this->request)->getData(true)['data'];
         $cartera = $titulos->whereIn('estado', [Titulo::ESTADO_EN_EXISTENCIA, Titulo::ESTADO_PAGADO_NO_ENTREGADO]);
 
@@ -54,7 +55,7 @@ class LibroInventarioIna implements WithMultipleSheets
                     $tierra, $gastos, $total, null, $titulo->beneficiario?->sexo, $this->fecha($fecha)];
             })->filter()->values(),
             'TIT.RECIB Y ENTREG' => $this->mensual(collect($mensual['grupos'])),
-            'MORA' => $this->antiguedad($antiguedad),
+            'MORA' => $this->antiguedad($titulos),
             'Tit Entregados' => $porEstado->get(Titulo::ESTADO_ENTREGADO, collect())->map(function (Titulo $titulo) {
                 [$numero, $nombre, $expediente, $id, $municipio, $aldea, $area, $incoado, $emision, $tierra, $gastos, $total] = $this->inventario->map($titulo);
 
@@ -214,14 +215,48 @@ class LibroInventarioIna implements WithMultipleSheets
         return $filas;
     }
 
-    private function antiguedad(array $reporte): array
+    private function antiguedad(Collection $titulos): array
     {
+        $corte = Carbon::parse($this->corte);
+        $limites = collect([1, 5, 10, 15, 20])->mapWithKeys(fn (int $anios) => [
+            $anios => $corte->copy()->subYearsNoOverflow($anios)->toDateString(),
+        ]);
+        $rangos = ['De 1 a 5 años', 'Más de 5 a 10 años', 'Más de 10 a 15 años', 'Más de 15 a 20 años', 'Más de 20 años'];
+        $grupos = $titulos->filter(fn (Titulo $titulo) => $titulo->ina_fecha !== null
+            && $titulo->ina_fecha->toDateString() <= $limites[1])
+            ->groupBy([
+                fn (Titulo $titulo) => $titulo->beneficiario?->tipo === 'empresa_campesina' ? 1 : 0,
+                function (Titulo $titulo) use ($limites): int {
+                    $fecha = $titulo->ina_fecha->toDateString();
+
+                    return match (true) {
+                        $fecha >= $limites[5] => 0,
+                        $fecha >= $limites[10] => 1,
+                        $fecha >= $limites[15] => 2,
+                        $fecha >= $limites[20] => 3,
+                        default => 4,
+                    };
+                },
+            ]);
+
         $filas = [];
-        foreach (['individuales', 'empresas_campesinas'] as $i => $grupo) {
-            foreach ([...$reporte[$grupo]['filas'], ['etiqueta' => 'TOTAL'] + $reporte[$grupo]['total']] as $j => $fila) {
-                $filas[10 * $i + $j] = [null, $fila['etiqueta'], $fila['cantidad'], (float) $fila['monto'],
-                    $fila['cantidad_en_mora'], (float) $fila['mora'], $fila['porcentaje'] / 100];
+        foreach ([0, 1] as $indice) {
+            $grupo = $grupos->get($indice, collect());
+            $cantidadTotal = 0;
+            $montoTotal = 0;
+            foreach ($rangos as $i => $etiqueta) {
+                $titulosRango = $grupo->get($i, collect());
+                $cantidad = $titulosRango->count();
+                $centavos = $titulosRango->sum(fn (Titulo $titulo) => OrdenIngreso::centavos($titulo->valor_tierra)
+                    + OrdenIngreso::centavos($titulo->gastos_admon));
+                $monto = $centavos / 100;
+                $filas[10 * $indice + $i] = [null, $etiqueta, $cantidad, $monto, $cantidad, $monto, $cantidad > 0 ? 1 : null];
+                $cantidadTotal += $cantidad;
+                $montoTotal += $centavos;
             }
+            $total = $montoTotal / 100;
+            $filas[10 * $indice + count($rangos)] = [null, 'TOTAL', $cantidadTotal, $total,
+                $cantidadTotal, $total, $cantidadTotal > 0 ? 1 : null];
         }
 
         return $filas;
