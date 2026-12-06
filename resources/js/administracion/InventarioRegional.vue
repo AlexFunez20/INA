@@ -7,6 +7,14 @@ const regionalId = ref('');
 const rows = ref([]);
 const pagination = ref(null);
 const vista = ref('regional');
+const seccion = ref('inventario');
+const hojas = [
+    ['inventario', 'Inventario'], ['panel', 'Panel'], ['nuevos', 'Títulos nuevos'], ['movimientos', 'Movimientos'],
+    ['tegus', 'Títulos en Tegus'], ['empresas', 'Empresas'], ['aldia', 'Empresas al día'], ['diario', 'Libro diario'],
+    ['resumen', 'Resumen mensual'], ['balance', 'Balance'], ['municipios', 'Municipios'],
+];
+const mostrarHoja = computed(() => vista.value === 'consolidado' || seccion.value === 'inventario');
+const columnas = computed(() => vista.value === 'consolidado' ? fields : fields.slice(2));
 const desde = ref('');
 const hasta = ref('');
 const enlaceExcel = computed(() => {
@@ -35,8 +43,9 @@ function cell(row, path, isMoney) {
     const value = path.split('.').reduce((item, key) => item?.[key], row);
     return isMoney ? money(value) : (value || value === 0 ? value : '—');
 }
-async function api(path) {
+async function api(path, regional = '') {
     const headers = { Accept: 'application/json' };
+    if (regional) headers['X-Regional-Id'] = regional;
 
     const response = await fetch('/api/v1/administracion/' + path, { credentials: 'same-origin', headers });
     const payload = await response.json().catch(() => ({}));
@@ -51,12 +60,52 @@ async function load(page = 1) {
         const query = new URLSearchParams({ page, per_page: 25 });
         if (desde.value) query.set('desde', desde.value);
         if (hasta.value) query.set('hasta', hasta.value);
-        const result = await api('consulta/consolidado?' + query);
+        const consolidado = vista.value === 'consolidado';
+        if (!consolidado && !regionalId.value) {
+            rows.value = [];
+            pagination.value = null;
+            return;
+        }
+        const result = consolidado
+            ? await api('consulta/consolidado?' + query)
+            : await api('inventario?' + query, regionalId.value);
         rows.value = result.data;
         pagination.value = result.meta;
     } catch (e) {
         rows.value = [];
         pagination.value = null;
+        error.value = e.message;
+    } finally {
+        busy.value = false;
+    }
+}
+async function seleccionarHoja(hoja) {
+    seccion.value = hoja;
+    if (hoja === 'inventario') await load();
+}
+async function mostrarRegional() {
+    vista.value = 'regional';
+    await seleccionarHoja('inventario');
+}
+async function descargarRegional() {
+    busy.value = true;
+    error.value = '';
+    try {
+        const response = await fetch('/api/v1/administracion/consulta/inventario/excel', {
+            credentials: 'same-origin',
+            headers: { 'X-Regional-Id': regionalId.value, Accept: 'application/json' },
+        });
+        if (!response.ok) {
+            const payload = await response.json().catch(() => ({}));
+            throw new Error(payload.message || 'No se pudo descargar el inventario.');
+        }
+        const url = URL.createObjectURL(await response.blob());
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'INA-inventario-regional.xlsx';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (e) {
         error.value = e.message;
     } finally {
         busy.value = false;
@@ -69,7 +118,10 @@ async function mostrarConsolidado() {
 onMounted(async () => {
     try {
         regionales.value = (await api('regionales')).data;
-        if (regionales.value.length) regionalId.value = String(regionales.value[0].id);
+        if (regionales.value.length) {
+            regionalId.value = String(regionales.value[0].id);
+            await load();
+        }
     } catch (e) {
         error.value = e.message;
     }
@@ -78,36 +130,43 @@ onMounted(async () => {
 
 <template>
     <div class="regional-inventory">
-        <nav class="inventory-toolbar" aria-label="Alcance del inventario">
-            <button type="button" :aria-pressed="vista === 'regional'" :disabled="busy" @click="vista = 'regional'">Por regional</button>
-            <button type="button" :aria-pressed="vista === 'consolidado'" :disabled="busy" @click="mostrarConsolidado">Consolidado</button>
-        </nav>
+        <div class="workbook-toolbar">
+            <nav class="inventory-switch" aria-label="Alcance del inventario">
+                <button type="button" :aria-pressed="vista === 'regional'" :disabled="busy" @click="mostrarRegional">Por regional</button>
+                <button type="button" :aria-pressed="vista === 'consolidado'" :disabled="busy" @click="mostrarConsolidado">Consolidado</button>
+            </nav>
+            <label v-if="vista === 'regional'">Regional
+                <select v-model="regionalId" :disabled="busy" @change="seleccionarHoja(seccion)"><option value="">Seleccioná una regional</option><option v-for="regional in regionales" :key="regional.id" :value="String(regional.id)">{{ regional.nombre }}</option></select>
+            </label>
+            <button v-if="vista === 'regional'" class="inventory-download" :disabled="busy || !regionalId" @click="descargarRegional">Descargar Excel</button>
+            <a v-else class="inventory-download" :href="enlaceExcel">Descargar Excel consolidado</a>
+        </div>
         <p v-if="error" role="alert">{{ error }}</p>
-        <template v-if="vista === 'regional'">
-            <div class="inventory-toolbar">
-                <label>Regional
-                    <select v-model="regionalId"><option value="">Seleccioná una regional</option><option v-for="regional in regionales" :key="regional.id" :value="String(regional.id)">{{ regional.nombre }}</option></select>
-                </label>
-            </div>
-            <Inventario v-if="regionalSeleccionada" :key="regionalId" :consulta-regional="regionalSeleccionada" />
-        </template>
-        <section v-else class="inventory-sheet" aria-label="Inventario consolidado">
-            <h2>Inventario consolidado</h2>
-            <form class="inventory-toolbar" @submit.prevent="load()">
+        <section v-if="mostrarHoja" class="inventory-sheet" aria-label="Hoja de inventario">
+            <form v-if="vista === 'consolidado'" class="inventory-toolbar" @submit.prevent="load()">
                 <label>Alta desde<input v-model="desde" type="date" :max="hasta || undefined"></label>
                 <label>Alta hasta<input v-model="hasta" type="date" :min="desde || undefined"></label>
                 <button type="submit" :disabled="busy">Consultar</button>
-                <a class="inventory-download" :href="enlaceExcel">Descargar Excel consolidado</a>
             </form>
             <p v-if="busy" role="status">Cargando inventario…</p>
             <div class="inventory-grid" tabindex="0" aria-label="Tabla desplazable de títulos">
                 <table>
                     <thead>
-                        <tr><th v-for="[label, path] in fields" :key="path" scope="col">{{ label }}</th></tr>
+                        <tr class="sheet-groups">
+                            <th v-if="vista === 'consolidado'" colspan="2" scope="colgroup">Regional y fecha</th>
+                            <th colspan="4" scope="colgroup">Identificación</th>
+                            <th colspan="3" scope="colgroup">Ubicación y área</th>
+                            <th colspan="2" scope="colgroup">Fechas del título</th>
+                            <th colspan="3" scope="colgroup">Valores</th>
+                            <th colspan="3" scope="colgroup">Registro de la Propiedad</th>
+                            <th colspan="4" scope="colgroup">Registro INA</th>
+                            <th colspan="2" scope="colgroup">Clasificación</th>
+                        </tr>
+                        <tr><th v-for="[label, path] in columnas" :key="path" scope="col">{{ label }}</th></tr>
                     </thead>
                     <tbody>
-                        <tr v-for="row in rows" :key="row.id"><td v-for="[,path,isMoney] in fields" :key="path" :class="{ amount: isMoney }">{{ cell(row, path, isMoney) }}</td></tr>
-                        <tr v-if="!busy && !rows.length"><td :colspan="fields.length">No hay títulos para mostrar.</td></tr>
+                        <tr v-for="row in rows" :key="row.id"><td v-for="[,path,isMoney] in columnas" :key="path" :class="{ amount: isMoney }">{{ cell(row, path, isMoney) }}</td></tr>
+                        <tr v-if="!busy && !rows.length"><td :colspan="columnas.length">No hay títulos para mostrar.</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -117,22 +176,95 @@ onMounted(async () => {
                 <button type="button" :disabled="busy || pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente</button>
             </div>
         </section>
+        <Inventario v-else-if="regionalSeleccionada" :key="regionalId + ':' + seccion" :consulta-regional="regionalSeleccionada" :consulta-seccion="seccion" />
+        <nav v-if="vista === 'regional'" class="sheet-tabs" aria-label="Hojas del inventario">
+            <button v-for="[key, label] in hojas" :key="key" type="button" :aria-current="seccion === key ? 'page' : undefined" :disabled="busy" @click="seleccionarHoja(key)">{{ label }}</button>
+        </nav>
     </div>
 </template>
 
 <style scoped>
-.regional-inventory{display:grid;gap:1rem}.inventory-toolbar{display:flex;flex-wrap:wrap;align-items:end;gap:1rem}
-.inventory-toolbar label{display:grid;gap:.35rem;font-size:.875rem;font-weight:650;min-width:min(100%,14rem)}
-.inventory-toolbar input,.inventory-toolbar select,.inventory-pagination button{padding:.6rem .8rem;border:1px solid #7b978b;border-radius:.55rem;background:Canvas;color:CanvasText}
-.inventory-toolbar button,.inventory-download{padding:.65rem 1rem;border-radius:.55rem;background:#28634f;color:white;font-weight:650}
-button:disabled{opacity:.55}.inventory-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.75rem}
-.inventory-metrics div,.inventory-sheet{padding:1rem;border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:.8rem}
-.inventory-metrics div{border-top:3px solid #548873}.inventory-metrics span,.inventory-metrics strong{display:block}
-.inventory-metrics strong{font-size:1.45rem;margin-top:.25rem}.inventory-sheet{min-width:0}
-.inventory-sheet h2{font-size:1.1rem;font-weight:750;margin-bottom:.8rem}.inventory-grid{overflow:auto;max-height:65vh;border:1px solid #7b978b;border-radius:.4rem}
-table{width:max-content;min-width:100%;border-collapse:separate;border-spacing:0;font-size:.875rem;text-align:left}
-td,th{padding:.52rem .72rem;border-inline-end:1px solid #7b978b52;border-bottom:1px solid #7b978b52}
-th{white-space:nowrap}thead tr:first-child th{background:#214f3e;color:white}thead tr:nth-child(2) th{background:#dcebe2;color:#233f35}
-tbody tr:nth-child(even){background:#7b978b14}tbody tr:hover{background:#7b978b26}.amount{text-align:right;font-variant-numeric:tabular-nums}
-.inventory-pagination{display:flex;gap:.65rem;align-items:center;margin-top:1rem}
+.regional-inventory {
+    --sheet: #fff;
+    --sheet-header: #e6efe9;
+    --sheet-band: #f4f8f5;
+    --sheet-border: #cfded4;
+    --sheet-text: #20392f;
+    --sheet-accent: #28634f;
+    display: grid;
+    gap: .65rem;
+    min-width: 0;
+    color: var(--sheet-text);
+}
+:global(.dark .regional-inventory) {
+    --sheet: #19241f;
+    --sheet-header: #283c32;
+    --sheet-band: #1e2d26;
+    --sheet-border: #3b5146;
+    --sheet-text: #e5efe9;
+    --sheet-accent: #397d65;
+}
+.workbook-toolbar, .inventory-toolbar, .inventory-switch, .inventory-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .6rem;
+}
+.workbook-toolbar, .inventory-sheet, .sheet-tabs {
+    border: 1px solid var(--sheet-border);
+    border-radius: .5rem;
+    background: var(--sheet);
+}
+.workbook-toolbar { padding: .8rem; align-items: center; }
+.workbook-toolbar > label { display: flex; align-items: center; }
+.inventory-switch { padding: .2rem; gap: .15rem; background: var(--sheet-band); border-radius: .4rem; }
+.inventory-switch button, .inventory-download, .inventory-toolbar button, .inventory-pagination button {
+    padding: .45rem .7rem;
+    border-radius: .35rem;
+    font-size: .82rem;
+    font-weight: 650;
+}
+.inventory-switch [aria-pressed="true"], .inventory-download, .inventory-toolbar button {
+    background: var(--sheet-accent);
+    color: white;
+}
+.inventory-download { margin-inline-start: auto; }
+label { display: grid; gap: .35rem; font-size: .82rem; font-weight: 650; }
+input, select, .inventory-pagination button {
+    padding: .4rem .6rem;
+    border: 1px solid var(--sheet-border);
+    border-radius: .35rem;
+    background: var(--sheet);
+    color: inherit;
+}
+button:disabled { opacity: .55; }
+.inventory-sheet { min-width: 0; overflow: hidden; }
+.inventory-sheet > p, .inventory-sheet > form, .inventory-pagination { padding: .6rem .8rem; }
+.inventory-grid { overflow: auto; max-height: 64vh; min-height: 16rem; }
+table { width: max-content; min-width: 100%; border-collapse: separate; border-spacing: 0; font-size: .82rem; text-align: left; }
+td, th { padding: .38rem .58rem; border-inline-end: 1px solid var(--sheet-border); border-bottom: 1px solid var(--sheet-border); }
+thead { position: sticky; top: 0; z-index: 1; }
+th { white-space: nowrap; background: var(--sheet-header); }
+.sheet-groups th { text-align: center; font-weight: 700; background: #285943; color: #fff; }
+.sheet-groups th:nth-last-child(3) { background: #6e552b; }
+tbody tr:nth-child(even) { background: var(--sheet-band); }
+tbody tr:hover { background: var(--sheet-header); }
+.amount { text-align: right; font-variant-numeric: tabular-nums; }
+.inventory-pagination { align-items: center; font-size: .82rem; }
+.sheet-tabs { display: flex; overflow-x: auto; padding: .28rem .35rem 0; gap: .2rem; }
+.sheet-tabs button { flex: 0 0 auto; white-space: nowrap; font-size: .8rem; padding: .5rem .7rem; border-bottom: 3px solid transparent; }
+.sheet-tabs button[aria-current="page"] { background: var(--sheet-header); border-bottom-color: #bd964c; border-radius: .35rem .35rem 0 0; font-weight: 700; }
+:deep(.consulta-ina) {
+    --surface: var(--sheet);
+    --line: var(--sheet-border);
+    --ink: var(--sheet-text);
+    --muted: var(--sheet-text);
+    --soft: var(--sheet-header);
+    color-scheme: inherit;
+}
+:deep(.consulta-ina .filters), :deep(.consulta-ina .expediente-section dd),
+:deep(.consulta-ina tbody tr:hover) { background: var(--sheet-band); color: var(--sheet-text); }
+:deep(.consulta-ina input), :deep(.consulta-ina select) { background: var(--sheet); color: var(--sheet-text); border-color: var(--sheet-border); }
+:deep(.consulta-ina .table-wrap th), :deep(.consulta-ina .content header p),
+:deep(.consulta-ina .expediente-section dt), :deep(.consulta-ina .card small) { color: var(--sheet-text); }
 </style>

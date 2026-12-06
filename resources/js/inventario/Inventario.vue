@@ -4,7 +4,7 @@ import Balance from './Balance.vue';
 import ResumenMensual from './ResumenMensual.vue';
 import './inventario.css';
 
-const props = defineProps({ preview: Boolean, consultaRegional: Object });
+const props = defineProps({ preview: Boolean, consultaRegional: Object, consultaSeccion: String });
 const demo = [
     { id: 148, expediente: 'INA-2026-0148', beneficiario: { nombre: 'María López' }, municipio: { nombre: 'Arizona' }, estado: 'en_existencia' },
     { id: 147, expediente: 'INA-2026-0147', beneficiario: { nombre: 'Carlos Montoya' }, municipio: { nombre: 'Tela' }, estado: 'en_ip' },
@@ -627,7 +627,7 @@ async function downloadBill() {
     });
 }
 onMounted(async () => {
-    if (props.consultaRegional) { await choose('panel', false); return; }
+    if (props.consultaRegional) { await choose(props.consultaSeccion || 'panel', false); return; }
 
     window.addEventListener('popstate', restoreLocation);
     window.addEventListener('pageshow', renewOnRestore);
@@ -701,9 +701,6 @@ watch(busy, loading => {
         </form>
     </main>
     <div v-else :class="consultaRegional ? 'consulta-ina' : 'shell'">
-        <nav v-if="consultaRegional" class="consulta-tabs" aria-label="Apartados de la regional">
-            <button v-for="[key, label] in navigation" :key="key" type="button" :aria-current="page === key ? 'page' : undefined" :disabled="busy" @click="choose(key)">{{ label }}</button>
-        </nav>
         <aside v-if="!consultaRegional">
             <div class="sidebar-brand">
                 <img class="sidebar-emblem" :src="'/img/emblema-ina-acceso-1080.png'" alt="" width="60" height="60">
@@ -729,7 +726,16 @@ watch(busy, loading => {
             </div>
         </aside>
         <main class="content">
-            <form v-if="consultaRegional && page === 'panel'" class="consulta-reportes" @submit.prevent="descargarInventario(reporteExcel)">
+            <header :class="{ 'encabezado-resumen': page === 'resumen' }">
+                <div><small v-if="!consultaRegional">GESTIÓN DE TÍTULOS AGRARIOS</small>
+                    <h1 id="inventario-titulo" tabindex="-1">{{ page === 'expediente' && record ? 'Expediente ' + record.expediente : sections[page] }}</h1>
+                    <p v-if="page === 'panel' && !consultaRegional">Operación regional de títulos y cartera agraria</p>
+                    <p v-else-if="page === 'nuevos'">Ingresos registrados en {{ period }}</p>
+                    <p v-else-if="page === 'municipios'">Catálogo de municipios para el registro de títulos.</p>
+                    <p v-else-if="page === 'expediente' && record">{{ [record.beneficiario?.nombre, record.municipio?.nombre, status(record.estado)].filter(Boolean).join(' · ') }}</p>
+                </div>
+                <div v-if="['panel', 'nuevos'].includes(page)" class="expediente-actions">
+                    <form v-if="consultaRegional && page === 'panel'" class="consulta-reportes" @submit.prevent="descargarInventario(reporteExcel)">
                 <label>Reportes de la regional
                     <select v-model="reporteExcel" :disabled="busy">
                         <option value="">Seleccioná un reporte</option>
@@ -738,15 +744,6 @@ watch(busy, loading => {
                 </label>
                 <button class="primary" :disabled="busy || !reporteExcel">Descargar reporte</button>
             </form>
-            <header :class="{ 'encabezado-resumen': page === 'resumen' }">
-                <div><small>GESTIÓN DE TÍTULOS AGRARIOS</small>
-                    <h1 id="inventario-titulo" tabindex="-1">{{ page === 'expediente' && record ? 'Expediente ' + record.expediente : sections[page] }}</h1>
-                    <p v-if="page === 'panel'">Operación regional de títulos y cartera agraria</p>
-                    <p v-else-if="page === 'nuevos'">Ingresos registrados en {{ period }}</p>
-                    <p v-else-if="page === 'municipios'">Catálogo de municipios para el registro de títulos.</p>
-                    <p v-else-if="page === 'expediente' && record">{{ [record.beneficiario?.nombre, record.municipio?.nombre, status(record.estado)].filter(Boolean).join(' · ') }}</p>
-                </div>
-                <div v-if="['panel', 'nuevos'].includes(page)" class="expediente-actions">
                     <button v-if="page === 'panel' && !consultaRegional && (canImport || preview)" class="link" :disabled="busy" @click="choose('importar')">Importar Excel</button>
                     <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
                     <button v-if="!consultaRegional" class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
@@ -1061,12 +1058,14 @@ watch(busy, loading => {
 .abono-resumen dl { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; margin: 0; }
 .abono-resumen dt { font-size: .8rem; color: #496257; }
 .abono-resumen dd { margin: .2rem 0 0; font-weight: 650; }
-.consulta-ina { min-width: 0; color: #193c30; }
+.consulta-ina { min-width: 0; color: var(--ink); background: transparent; }
+.consulta-ina .content h1 { font-size: 1.5rem; letter-spacing: -.025em; }
+.consulta-ina .content > header { padding-bottom: .65rem; }
+.consulta-ina .card { padding: 1rem; box-shadow: none; border-radius: .5rem; }
+.consulta-ina th, .consulta-ina td { padding: .55rem .65rem; }
+.consulta-ina .metrics strong { font-size: 1.45rem; }
 .consulta-ina .content { padding: 1.25rem 0; min-height: 0; }
-.consulta-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
-.consulta-tabs button { padding: .55rem .8rem; border-radius: .5rem; color: CanvasText; }
 .consulta-reportes { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
-.consulta-tabs [aria-current="page"] { background: #28634f; color: white; }
 .pending-order { display: block; color: #50685e; font-size: .875rem; }
 .abono-saldo { color: #1b513e; font-variant-numeric: tabular-nums; }
 .abono-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
