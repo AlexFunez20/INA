@@ -2,19 +2,53 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Pages\HistorialCambios;
 use App\Models\Beneficiario;
 use App\Models\HistorialCambio;
 use App\Models\Municipio;
+use App\Models\Regional;
 use App\Models\Titulo;
 use App\Models\User;
 use Carbon\Carbon;
 use Database\Seeders\CuentasBancariasSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class HistorialCambiosTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_panel_administrativo_muestra_y_filtra_el_historial_de_las_regionales(): void
+    {
+        $this->withoutVite();
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        $ceiba = Regional::firstOrFail();
+        $otraRegional = Regional::create(['nombre' => 'Otra regional']);
+        $operador = User::factory()->create([
+            'name' => 'Operador anterior', 'rol' => 'operador_regional', 'regional_id' => $ceiba->id, 'activo' => false,
+        ]);
+        $entrega = HistorialCambio::create([
+            'modelo' => 'titulo', 'registro_id' => 501, 'accion' => HistorialCambio::ACCION_MODIFICADO,
+            'usuario_id' => $operador->id,
+            'cambios' => ['estado' => ['antes' => 'pagado_no_entregado', 'despues' => 'entregado']],
+        ]);
+        $otra = HistorialCambio::create([
+            'modelo' => 'abono', 'registro_id' => 502, 'accion' => HistorialCambio::ACCION_ANULADO,
+        ]);
+        $otra->regional()->associate($otraRegional)->save();
+
+        $this->actingAs(User::factory()->create(['rol' => 'operador_regional', 'regional_id' => $ceiba->id]), 'web')
+            ->get('/admin/historial-cambios')->assertForbidden();
+        $this->actingAs(User::factory()->create(), 'web')
+            ->get('/admin/historial-cambios')->assertOk()->assertSee('Operador anterior')->assertSee('Entregado');
+
+        Livewire::test(HistorialCambios::class)
+            ->assertCanSeeTableRecords([$entrega, $otra])
+            ->filterTable('regional_id', $ceiba->id)
+            ->assertCanSeeTableRecords([$entrega])
+            ->assertCanNotSeeTableRecords([$otra]);
+    }
 
     protected function tearDown(): void
     {

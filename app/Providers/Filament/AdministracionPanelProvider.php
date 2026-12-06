@@ -3,6 +3,7 @@
 namespace App\Providers\Filament;
 
 use App\Filament\Pages\AccesoAdministracion;
+use App\Filament\Pages\HistorialCambios;
 use App\Filament\Pages\InventarioRegional;
 use App\Filament\Pages\InicioAdministrativo;
 use App\Filament\Pages\Regionales;
@@ -36,7 +37,7 @@ class AdministracionPanelProvider extends PanelProvider
             ->favicon(fn () => asset('favicon.ico').'?v=ina-emblema')
             ->colors(['primary' => Color::hex('#28634f')])
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => view('filament.estilo-ina'))
-            ->pages([InicioAdministrativo::class, Regionales::class, Usuarios::class, InventarioRegional::class])
+            ->pages([InicioAdministrativo::class, Regionales::class, Usuarios::class, InventarioRegional::class, HistorialCambios::class])
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

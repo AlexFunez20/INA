@@ -91,6 +91,11 @@ class HistorialCambio extends Model
         return ['cambios' => 'array'];
     }
 
+    public function regional(): BelongsTo
+    {
+        return $this->belongsTo(Regional::class);
+    }
+
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'usuario_id');
