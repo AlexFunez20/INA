@@ -14,6 +14,13 @@ class RegionalAutorizada
         $usuario = $request->user();
 
         abort_unless($usuario?->activo, 403, 'La cuenta está deshabilitada.');
+        if ($usuario->debe_cambiar_password) {
+            abort_unless($request->is('api/v1/auth/me', 'api/v1/auth/password', 'api/v1/auth/renovar', 'api/v1/auth/logout'),
+                403, 'Cambiá tu contraseña antes de usar el sistema.');
+
+            return $next($request);
+        }
+
         if ($usuario->esAdministradorGeneral()) {
             $seleccion = $request->header('X-Regional-Id');
             if ($seleccion !== null) {

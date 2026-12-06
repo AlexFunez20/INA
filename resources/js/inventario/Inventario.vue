@@ -52,6 +52,7 @@ function restoreLocation() {
         showLogin();
         return;
     }
+    if (session.value.debe_cambiar_password) return;
     if (busy.value) {
         pendingHistory = true;
         return;
@@ -88,6 +89,7 @@ const busy = ref(false);
 const filters = reactive({ buscar: '', beneficiario: '', municipio_id: '', expediente: '', estado: '' });
 const login = reactive({ email: '', password: '' });
 const passwordVisible = ref(false);
+const cambioPassword = reactive({ password_actual: '', password: '', password_confirmation: '' });
 const importFile = ref(null);
 const importReview = ref(null);
 const importMessage = ref('');
@@ -202,6 +204,7 @@ function clearSession() {
     token.value = '';
     sessionStorage.removeItem(sessionKey);
     session.value = null;
+    Object.keys(cambioPassword).forEach(key => { cambioPassword[key] = ''; });
     login.password = '';
     showLogin();
 }
@@ -269,6 +272,15 @@ async function authenticate() {
     });
     await restoreLocation();
 }
+async function cambiarPasswordInicial() {
+    await run(async () => {
+        await api('auth/password', { method: 'PUT', body: JSON.stringify(cambioPassword) });
+        session.value.debe_cambiar_password = false;
+        Object.keys(cambioPassword).forEach(key => { cambioPassword[key] = ''; });
+    });
+    if (session.value && !session.value.debe_cambiar_password) await restoreLocation();
+}
+
 const resumenAnio = ref(Number(new Intl.DateTimeFormat('en', { year: 'numeric', timeZone: 'America/Tegucigalpa' }).format(new Date())));
 const resumenMostrado = ref(resumenAnio.value);
 const resumenMes = ref(0);
@@ -652,6 +664,18 @@ watch(busy, loading => {
                 <a class="access-admin" href="/admin">Acceso administrativo</a>
             </form>
         </div>
+    </main>
+    <main v-else-if="session.debe_cambiar_password" class="sign-in">
+        <form class="access-form" @submit.prevent="cambiarPasswordInicial">
+            <h2>Cambiá tu contraseña</h2>
+            <p>Elegí una contraseña nueva para entrar al panel.</p>
+            <label>Contraseña temporal<input v-model="cambioPassword.password_actual" type="password" autocomplete="current-password" required></label>
+            <label>Contraseña nueva<input v-model="cambioPassword.password" type="password" autocomplete="new-password" minlength="12" required></label>
+            <label>Confirmá la contraseña nueva<input v-model="cambioPassword.password_confirmation" type="password" autocomplete="new-password" minlength="12" required></label>
+            <button class="primary" :disabled="busy">Cambiar contraseña</button>
+            <button type="button" class="link" :disabled="busy" @click="signOut">Cerrar sesión</button>
+            <p v-if="error" class="error" role="alert">{{ error }}</p>
+        </form>
     </main>
     <div v-else class="shell">
         <aside>

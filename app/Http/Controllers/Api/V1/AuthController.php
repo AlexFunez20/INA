@@ -79,7 +79,7 @@ class AuthController extends Controller
     {
         $datos = $request->validate([
             'password_actual' => ['required', 'string'],
-            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:password_actual'],
+            'password' => ['required', 'string', ('min:'.($request->user()->debe_cambiar_password ? 12 : 8)), 'confirmed', 'different:password_actual'],
         ], [
             'password.different' => 'La contraseña nueva debe ser distinta a la actual.',
         ]);
@@ -92,7 +92,7 @@ class AuthController extends Controller
             ]);
         }
 
-        $usuario->forceFill(['password' => $datos['password']])->save();
+        $usuario->forceFill(['password' => $datos['password'], 'debe_cambiar_password' => false])->save();
 
         $actual = $usuario->currentAccessToken();
         $usuario->tokens()
@@ -109,6 +109,7 @@ class AuthController extends Controller
             'regional_nombre' => $usuario->regional_id
                 ? Regional::whereKey($usuario->regional_id)->value('nombre')
                 : null,
+            'debe_cambiar_password' => (bool) $usuario->debe_cambiar_password,
             'rol' => $usuario->rol, 'telefono' => $usuario->telefono];
     }
 }
