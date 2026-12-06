@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Exports\ConsolidadoInventarioIna;
 use App\Exports\InventarioExport;
 use App\Exports\LibroInventarioIna;
 use App\Http\Controllers\Controller;
@@ -40,7 +41,7 @@ class InventarioExcelController extends Controller
         $inventario = new InventarioExport($nombre, $corte->toDateString(), $mora->calcular($corte)->keyBy('orden_id'), $fechas);
 
         return Excel::download(
-            $consolidado ? $inventario : new LibroInventarioIna($inventario, $request, $nombre, $corte->toDateString(), $fechas),
+            $consolidado ? new ConsolidadoInventarioIna($inventario, $corte) : new LibroInventarioIna($inventario, $request, $nombre, $corte->toDateString(), $fechas),
             $consolidado ? 'INA-inventario-consolidado.xlsx' : 'INA-inventario-regional.xlsx',
         );
     }

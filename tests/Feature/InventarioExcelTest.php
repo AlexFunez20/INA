@@ -85,7 +85,11 @@ class InventarioExcelTest extends TestCase
         $consolidado = $this->get('/api/v1/administracion/consulta/inventario/excel?consolidado=1')
             ->assertOk()->assertDownload('INA-inventario-consolidado.xlsx');
         $hoja = IOFactory::load($consolidado->baseResponse->getFile()->getPathname())->getActiveSheet();
-        $this->assertSame('Atlántida', $hoja->getCell('A10')->getValue());
-        $this->assertSame('Colón', $hoja->getCell('A11')->getValue());
+        $this->assertSame('REGIONAL DE: ATLÁNTIDA', $hoja->getCell('C5')->getValue());
+        $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
+        $this->assertSame('REGIONAL DE: COLÓN', $hoja->getCell('C20')->getValue());
+        $this->assertSame('EXP-'.$otra->id, $hoja->getCell('C25')->getValue());
+        $this->assertSame('Fecha de alta', $hoja->getCell('AA24')->getValue());
+        $this->assertSame('dd/mm/yyyy', $hoja->getStyle('AA25')->getNumberFormat()->getFormatCode());
     }
 }
