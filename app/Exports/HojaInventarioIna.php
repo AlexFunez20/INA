@@ -54,6 +54,7 @@ class HojaInventarioIna implements WithEvents, WithTitle
 
             $inicio = $this->estructura['inicio'];
             $ultima = $inicio - 1;
+            $filasBalance = [];
             foreach ($this->filas as $indice => $fila) {
                 $numero = $inicio + $indice;
                 foreach ($fila as $columna => $valor) {
@@ -62,6 +63,9 @@ class HojaInventarioIna implements WithEvents, WithTitle
                     }
                 }
                 $ultima = max($ultima, $numero);
+                if ($this->nombre === 'BALANCE') {
+                    $filasBalance[$numero] = $fila[1] ?? null;
+                }
             }
 
             if ($ultima >= $inicio) {
@@ -73,11 +77,90 @@ class HojaInventarioIna implements WithEvents, WithTitle
                 }
             }
 
+            $this->pulirTabla($hoja, $inicio, $ultima, $filasBalance);
+
             if ($this->nombre === 'Hoja1') {
                 $hoja->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
             }
         }];
     }
+
+    private function pulirTabla(Worksheet $hoja, int $inicio, int $ultima, array $filasBalance): void
+    {
+        $rango = match ($this->nombre) {
+            'BALANCE' => 'B4:K',
+            'Tit Entregados' => 'B5:P',
+            'TIT PAGADOS NO ENTREG' => 'A1:Z',
+            default => null,
+        };
+        if ($rango === null) {
+            return;
+        }
+
+        $hoja->setShowGridlines(false);
+        $hoja->getStyle($rango.max($inicio - 1, $ultima))->getFont()->setSize(11);
+        if ($this->nombre === 'BALANCE') {
+            $hoja->mergeCells('B4:K4')->mergeCells('B5:K5')->mergeCells('B6:K6');
+            $hoja->mergeCells('D8:F8')->mergeCells('G8:J8');
+            $hoja->getStyle('B4:K9')->getAlignment()->setWrapText(true)->setHorizontal('center');
+            $hoja->getRowDimension(5)->setRowHeight(30);
+            $hoja->getRowDimension(9)->setRowHeight(30);
+            $hoja->getColumnDimension('B')->setWidth(29);
+            $hoja->getColumnDimension('I')->setWidth(19);
+            foreach ($filasBalance as $fila => $etiqueta) {
+                if ($etiqueta === 'MAYORES DE 5 HAS. POR MUNICIPIO') {
+                    $hoja->mergeCells("B{$fila}:G{$fila}");
+                    $hoja->getStyle("B{$fila}:G".($fila + 1))->getFont()->setBold(true);
+                    $this->relleno($hoja, "B{$fila}:G".($fila + 1), 'FFCC99');
+                    $hoja->getRowDimension($fila)->setRowHeight(24);
+                    $hoja->getStyle('H'.$fila.':K'.$ultima)->getBorders()->getAllBorders()->setBorderStyle('none');
+                    $hoja->getStyle('E'.($fila + 2).':G'.$ultima)->getNumberFormat()->setFormatCode('#,##0.00');
+                }
+                if ($etiqueta === 'TOTAL') {
+                    $fin = $hoja->getCell('K'.$fila)->getValue() !== null ? 'K' : 'G';
+                    $this->relleno($hoja, "B{$fila}:{$fin}{$fila}", 'CCCCFF');
+                    $hoja->getStyle("B{$fila}:{$fin}{$fila}")->getFont()->setBold(true);
+                }
+            }
+
+            return;
+        }
+
+        if ($this->nombre === 'Tit Entregados') {
+            $hoja->mergeCells('B3:P3')->setCellValue('B3', 'TÍTULOS ENTREGADOS');
+            $hoja->getStyle('B3')->getFont()->setBold(true)->setSize(14);
+            $hoja->getStyle('B5:P6')->getAlignment()->setWrapText(true);
+            $hoja->getColumnDimension('J')->setWidth(14);
+            $hoja->getColumnDimension('M')->setWidth(15);
+            $hoja->freezePane('B7');
+        } else {
+            $hoja->mergeCells('A1:Z1')->setCellValue('A1', 'TÍTULOS PAGADOS NO ENTREGADOS');
+            $hoja->getStyle('A1')->getFont()->setBold(true)->setSize(14);
+            $hoja->getStyle('A3:Z3')->getAlignment()->setWrapText(true);
+            $hoja->getRowDimension(3)->setRowHeight(33);
+            $this->relleno($hoja, 'A3:Z3', 'DCEBE2');
+            $hoja->getStyle('A3:Z3')->getFont()->setBold(true);
+            $hoja->freezePane('A4');
+            if ($ultima >= $inicio) {
+                $this->relleno($hoja, "C{$inicio}:C{$ultima}", 'FFF2CC');
+            }
+        }
+
+        if ($ultima >= $inicio) {
+            $area = $this->nombre === 'Tit Entregados' ? 'J' : 'G';
+            $fechas = $this->nombre === 'Tit Entregados' ? ['K', 'M'] : ['H', 'I', 'M', 'T', 'X'];
+            $hoja->getStyle("{$area}{$inicio}:{$area}{$ultima}")->getNumberFormat()->setFormatCode('0.######');
+            foreach ($fechas as $columna) {
+                $hoja->getStyle("{$columna}{$inicio}:{$columna}{$ultima}")->getNumberFormat()->setFormatCode('dd/mm/yyyy');
+            }
+        }
+    }
+
+    private function relleno(Worksheet $hoja, string $rango, string $color): void
+    {
+        $hoja->getStyle($rango)->getFill()->setFillType('solid')->getStartColor()->setRGB($color);
+    }
+
 
     private function formatearInventario(Worksheet $hoja): void
     {

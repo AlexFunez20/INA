@@ -96,6 +96,12 @@ class LibroInventarioIna implements WithMultipleSheets
             'TITULOS EN TEGUS' => ['C5' => $this->regional],
         ];
 
+        $estructura['TIT PAGADOS NO ENTREG']['inicio'] = 4;
+        $estructura['TIT PAGADOS NO ENTREG']['cabeceras'] = array_combine(
+            array_map(fn ($i) => \PhpOffice\PhpSpreadsheet\Cell\Coordinate::stringFromColumnIndex($i).'3', range(1, 26)),
+            array_map(fn ($texto) => [$texto], array_slice($this->inventario->headings()[8], 0, 26)),
+        );
+
         $estilos = json_decode(file_get_contents(resource_path('inventario-ina-estilos.json')), true, flags: JSON_THROW_ON_ERROR);
 
         return collect($estructura)->map(fn ($hoja, $nombre) => new HojaInventarioIna(

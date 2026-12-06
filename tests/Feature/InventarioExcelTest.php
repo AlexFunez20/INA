@@ -52,6 +52,12 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('EXP-'.$sede->id, $libro->getSheetByName('Titulos Nuevos')->getCell('C10')->getValue());
         $this->assertSame(1, $libro->getSheetByName('BALANCE')->getCell('C11')->getValue());
         $this->assertSame(1, $libro->getSheetByName('TIT.RECIB Y ENTREG')->getCell('S21')->getValue());
+        $this->assertContains('B5:K5', $libro->getSheetByName('BALANCE')->getMergeCells());
+        $this->assertSame('B7', $libro->getSheetByName('Tit Entregados')->getFreezePane());
+        $pagados = $libro->getSheetByName('TIT PAGADOS NO ENTREG');
+        $this->assertSame('Expediente', $pagados->getCell('C3')->getValue());
+        $this->assertSame('A4', $pagados->getFreezePane());
+
         $hoja = $libro->getActiveSheet();
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
         $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
