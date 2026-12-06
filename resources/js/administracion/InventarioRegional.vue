@@ -9,7 +9,7 @@ const pagination = ref(null);
 const vista = ref('regional');
 const seccion = ref('inventario');
 const hojas = [
-    ['inventario', 'Inventario'], ['panel', 'Panel'], ['nuevos', 'Títulos nuevos'], ['movimientos', 'Movimientos'],
+    ['inventario', 'Inventario'], ['nuevos', 'Títulos nuevos'], ['movimientos', 'Movimientos'],
     ['tegus', 'Títulos en Tegus'], ['empresas', 'Empresas'], ['aldia', 'Empresas al día'], ['diario', 'Libro diario'],
     ['resumen', 'Resumen mensual'], ['balance', 'Balance'], ['municipios', 'Municipios'],
 ];
