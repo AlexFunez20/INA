@@ -84,7 +84,17 @@ class InventarioExcelTest extends TestCase
             ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.regional_nombre', $sede->nombre);
         $consolidado = $this->get('/api/v1/administracion/consulta/inventario/excel?consolidado=1')
             ->assertOk()->assertDownload('INA-inventario-consolidado.xlsx');
-        $hoja = IOFactory::load($consolidado->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $libroConsolidado = IOFactory::load($consolidado->baseResponse->getFile()->getPathname());
+        $this->assertCount(2 + 14 * Regional::count(), $libroConsolidado->getSheetNames());
+        $this->assertContains(['R'.$sede->id, 'Atlántida'], $libroConsolidado->getSheetByName('REGIONALES')->toArray());
+        foreach ([$sede, $otra] as $regional) {
+            $prefijo = 'R'.$regional->id.' ';
+            $this->assertSame('EXP-'.$regional->id, $libroConsolidado->getSheetByName($prefijo.'INVENTARIO')->getCell('C10')->getValue());
+            $this->assertSame(1, $libroConsolidado->getSheetByName($prefijo.'BALANCE')->getCell('C11')->getValue());
+            $this->assertContains('K24:Q24', $libroConsolidado->getSheetByName($prefijo.'TIT.RECIB Y ENTREG')->getMergeCells());
+            $this->assertSame('NUMERO', $libroConsolidado->getSheetByName($prefijo.'LIBRO DIARIO')->getCell('C4')->getValue());
+        }
+        $hoja = $libroConsolidado->getSheetByName('INVENTARIO');
         $this->assertSame('REGIONAL DE: ATLÁNTIDA', $hoja->getCell('C5')->getValue());
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
         $this->assertSame('REGIONAL DE: COLÓN', $hoja->getCell('C20')->getValue());

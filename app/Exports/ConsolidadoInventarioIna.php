@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Models\Regional;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
@@ -10,6 +12,8 @@ class ConsolidadoInventarioIna implements WithMultipleSheets
     public function __construct(
         private readonly InventarioExport $inventario,
         private readonly Carbon $corte,
+        private readonly Request $request,
+        private readonly array $fechas,
     ) {}
 
     public function sheets(): array
@@ -34,6 +38,30 @@ class ConsolidadoInventarioIna implements WithMultipleSheets
             ];
         });
 
-        return [new HojaInventarioIna('INVENTARIO', $estructura, [], [], $estilos, $filas)];
+        $hojas = [new HojaInventarioIna('INVENTARIO', $estructura, [], [], $estilos, $filas)];
+        $sedes = Regional::query()->orderBy('nombre')->orderBy('id')->get();
+        $indice = [
+            'inicio' => 2,
+            'anchos' => ['A' => 15, 'B' => 40],
+            'cabeceras' => ['A1' => ['Pestañas'], 'B1' => ['Regional']],
+            'alto' => [],
+            'pestania' => null,
+        ];
+        $hojas[] = new HojaInventarioIna('REGIONALES', $indice, $sedes->map(
+            fn (Regional $sede) => ['R'.$sede->id, $sede->nombre],
+        ), [], []);
+
+        foreach ($sedes as $sede) {
+            $this->request->attributes->set('regional_id', $sede->id);
+            try {
+                $libro = new LibroInventarioIna($this->inventario->paraRegional($sede->nombre), $this->request,
+                    $sede->nombre, $this->corte->toDateString(), $this->fechas, 'R'.$sede->id);
+                array_push($hojas, ...$libro->sheets());
+            } finally {
+                $this->request->attributes->remove('regional_id');
+            }
+        }
+
+        return $hojas;
     }
 }

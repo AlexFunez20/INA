@@ -31,6 +31,11 @@ class InventarioExport extends DefaultValueBinder implements FromQuery, WithCust
         private readonly array $fechas = [],
     ) {}
 
+    public function paraRegional(string $nombre): self
+    {
+        return new self($nombre, $this->corte, $this->mora, $this->fechas);
+    }
+
     public function bindValue(Cell $cell, $value): bool
     {
         if (is_string($value)) {

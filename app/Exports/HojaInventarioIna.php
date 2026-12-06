@@ -18,11 +18,12 @@ class HojaInventarioIna implements WithEvents, WithTitle
         private readonly array $encabezados,
         private readonly array $estilos,
         private readonly ?iterable $regionales = null,
+        private readonly ?string $tituloPestania = null,
     ) {}
 
     public function title(): string
     {
-        return $this->nombre;
+        return $this->tituloPestania ?? $this->nombre;
     }
 
     public function registerEvents(): array

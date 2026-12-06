@@ -20,6 +20,7 @@ class LibroInventarioIna implements WithMultipleSheets
         private readonly string $regional,
         private readonly string $corte,
         private readonly array $fechas,
+        private readonly ?string $prefijo = null,
     ) {}
 
     public function sheets(): array
@@ -62,7 +63,7 @@ class LibroInventarioIna implements WithMultipleSheets
             }),
             'TIT PAGADOS NO ENTREG' => $porEstado->get(Titulo::ESTADO_PAGADO_NO_ENTREGADO, collect())
                 ->map(fn (Titulo $titulo) => array_slice($this->inventario->map($titulo), 0, 26)),
-            'LIBRO DIARIO' => $this->libroDiario(),
+            'LIBRO DIARIO' => $this->prefijo === null ? $this->libroDiario() : iterator_to_array($this->libroDiario()),
             'EMPRESAS AL DIA CON LOS PAGOS' => $empresas->filter(fn (Titulo $titulo) => $alDia->has($titulo->beneficiario_id) && $titulo->ordenIngresoVigente)
                 ->values()->map(function (Titulo $titulo, int $i) {
                     $orden = $titulo->ordenIngresoVigente;
@@ -106,6 +107,7 @@ class LibroInventarioIna implements WithMultipleSheets
 
         return collect($estructura)->map(fn ($hoja, $nombre) => new HojaInventarioIna(
             $nombre, $hoja, $datos[$nombre] ?? [], $encabezados[$nombre] ?? [], $estilos,
+            tituloPestania: $this->prefijo === null ? null : mb_substr($this->prefijo.' '.$nombre, 0, 31),
         ))->values()->all();
     }
 
