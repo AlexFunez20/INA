@@ -52,13 +52,19 @@ class InventarioExcelTest extends TestCase
         $this->assertSame('EXP-'.$sede->id, $libro->getSheetByName('Titulos Nuevos')->getCell('C10')->getValue());
         $this->assertSame(1, $libro->getSheetByName('BALANCE')->getCell('C11')->getValue());
         $this->assertSame(1, $libro->getSheetByName('TIT.RECIB Y ENTREG')->getCell('S21')->getValue());
+        $resumen = $libro->getSheetByName('TIT.RECIB Y ENTREG');
+        foreach (['C6:I6', 'K6:Q6', 'S6:T6', 'C24:I24', 'K24:Q24', 'S24:T24'] as $rango) {
+            $this->assertContains($rango, $resumen->getMergeCells());
+        }
+        $this->assertSame('center', $resumen->getStyle('K24')->getAlignment()->getHorizontal());
+
         $this->assertContains('B5:K5', $libro->getSheetByName('BALANCE')->getMergeCells());
         $this->assertSame('B7', $libro->getSheetByName('Tit Entregados')->getFreezePane());
         $pagados = $libro->getSheetByName('TIT PAGADOS NO ENTREG');
         $this->assertSame('Expediente', $pagados->getCell('C3')->getValue());
         $this->assertSame('A4', $pagados->getFreezePane());
 
-        $hoja = $libro->getActiveSheet();
+        $hoja = $libro->getSheetByName('INVENTARIO');
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
         $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $hoja->getCell('B10')->getDataType());

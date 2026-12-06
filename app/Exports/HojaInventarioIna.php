@@ -87,6 +87,21 @@ class HojaInventarioIna implements WithEvents, WithTitle
 
     private function pulirTabla(Worksheet $hoja, int $inicio, int $ultima, array $filasBalance): void
     {
+        if ($this->nombre === 'TIT.RECIB Y ENTREG') {
+            foreach (['B1:T1', 'B3:T3', 'B4:T4', 'B5:T5', 'B23:T23'] as $rango) {
+                $hoja->mergeCells($rango);
+                $hoja->getStyle($rango)->getAlignment()->setHorizontal('left')->setWrapText(true);
+            }
+            foreach ([6, 24] as $fila) {
+                foreach (["C{$fila}:I{$fila}", "K{$fila}:Q{$fila}", "S{$fila}:T{$fila}"] as $rango) {
+                    $hoja->mergeCells($rango);
+                    $hoja->getStyle($rango)->getAlignment()->setHorizontal('center')->setVertical('center');
+                }
+            }
+
+            return;
+        }
+
         $rango = match ($this->nombre) {
             'BALANCE' => 'B4:K',
             'Tit Entregados' => 'B5:P',
