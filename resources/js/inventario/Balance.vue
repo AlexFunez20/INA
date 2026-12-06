@@ -74,7 +74,7 @@ const general = computed(() => {
 .balance { display: grid; gap: 1rem; }
 .balance table { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .balance td:not(:first-child) { text-align: right; }
-.free { background: #dceaf7; }
-.other { background: #f9e9d6; }
-tfoot { background: #e8f1eb; font-weight: 750; }
+.free { background: var(--table-blue, #dceaf7); }
+.other { background: var(--table-gold, #f9e9d6); }
+tfoot { background: var(--table-total, #e8f1eb); font-weight: 750; }
 </style>

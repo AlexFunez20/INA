@@ -74,8 +74,8 @@ const values = p => [p.cantidad, area.format(p.hectareas), dinero(p.tierra), din
 .periodo::first-letter { text-transform: uppercase; }
 table { white-space: nowrap; font-variant-numeric: tabular-nums; }
 td { text-align: right; }
-thead tr:first-child th { text-align: center; background: #d7ebf1; }
-thead tr:first-child th:nth-child(3) { background: #f9e8d5; }
+thead tr:first-child th { text-align: center; background: var(--table-blue, #d7ebf1); }
+thead tr:first-child th:nth-child(3) { background: var(--table-gold, #f9e8d5); }
 tbody th { text-transform: capitalize; }
-tfoot td, tfoot th { background: #c7e2e8; font-weight: 750; }
+tfoot td, tfoot th { background: var(--table-total, #c7e2e8); font-weight: 750; }
 </style>

@@ -192,6 +192,10 @@ onMounted(async () => {
     --sheet-text: #20392f;
     --sheet-accent: #28634f;
     --sheet-link: #245d49;
+    --sheet-blue: #d7ebf1;
+    --sheet-gold: #f9e8d5;
+    --sheet-gold-soft: #fcf7e9;
+    --sheet-total: #dcebe2;
     display: grid;
     gap: .65rem;
     min-width: 0;
@@ -205,6 +209,10 @@ onMounted(async () => {
     --sheet-text: #e5efe9;
     --sheet-accent: #397d65;
     --sheet-link: #a5e3c2;
+    --sheet-blue: #24404a;
+    --sheet-gold: #493a25;
+    --sheet-gold-soft: #322c20;
+    --sheet-total: #2c473c;
 }
 .workbook-toolbar, .inventory-toolbar, .inventory-switch, .inventory-pagination {
     display: flex;
@@ -262,14 +270,21 @@ tbody tr:hover { background: var(--sheet-header); }
     --ink: var(--sheet-text);
     --muted: var(--sheet-text);
     --soft: var(--sheet-header);
+    --table-stripe: var(--sheet-band);
+    --table-hover: var(--sheet-header);
+    --table-blue: var(--sheet-blue);
+    --table-gold: var(--sheet-gold);
+    --table-gold-soft: var(--sheet-gold-soft);
+    --table-total: var(--sheet-total);
+    --table-detail-text: var(--sheet-text);
     color-scheme: inherit;
 }
-:deep(.consulta-ina .filters), :deep(.consulta-ina .expediente-section dd),
-:deep(.consulta-ina .content .table-wrap tbody tr:nth-child(even)) { background: var(--sheet-band); color: var(--sheet-text); }
+:deep(.consulta-ina .filters), :deep(.consulta-ina .expediente-section dd) { background: var(--sheet-band); color: var(--sheet-text); }
 :deep(.consulta-ina input), :deep(.consulta-ina select) { background: var(--sheet); color: var(--sheet-text); border-color: var(--sheet-border); }
 :deep(.consulta-ina .table-wrap th), :deep(.consulta-ina .content header p),
+:deep(.consulta-ina .content h1), :deep(.consulta-ina .movement-summary), :deep(.consulta-ina .pending-order),
 :deep(.consulta-ina .expediente-section dt), :deep(.consulta-ina .card small) { color: var(--sheet-text); }
-:deep(.consulta-ina .content .table-wrap tbody tr:hover) { background: var(--sheet-header); }
+
 :deep(.consulta-ina .content .table-wrap td),
 :deep(.consulta-ina .content .filters) { border-color: var(--sheet-border); }
 :deep(.consulta-ina .content .link) { color: var(--sheet-link); }
