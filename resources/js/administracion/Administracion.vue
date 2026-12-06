@@ -43,8 +43,8 @@ async function run(action) {
 function populate(item = null, password = false) {
     editing.value = item?.id ?? null;
     resetting.value = password;
-    editingProfile.value = item?.rol === 'administrador_general';
-    Object.assign(form, { nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true }, item || {}, { regional_id: item?.regional_id ?? '', password: '', password_confirmation: '' });
+    editingProfile.value = Boolean(item?.editar_perfil);
+    Object.assign(form, { nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true }, item || {}, { regional_id: item?.regional_id ?? '', rol: editingProfile.value ? item.rol : (item?.rol === 'administrador_regional' ? item.rol : 'operador_regional'), password: '', password_confirmation: '' });
 }
 
 function openForm(item = null, password = false) {

@@ -55,7 +55,8 @@ class AdministracionRegionalController extends Controller
         $usuarios = User::orderBy('name')->get([
             'id', 'name', 'email', 'telefono', 'regional_id', 'rol', 'activo',
         ])->map(fn (User $usuario) => $usuario->toArray() + [
-            'editable' => ! $usuario->esAdministradorGeneral() || $request->user()->is($usuario),
+            'editar_perfil' => $usuario->esAdministradorGeneral() && $request->user()->is($usuario),
+            'editable' => ! $usuario->esAdministradorGeneral() || $request->user()->is($usuario) || $request->user()->email === User::CORREO_ADMINISTRATIVO,
         ]);
 
         return $this->success($usuarios);
@@ -99,6 +100,7 @@ class AdministracionRegionalController extends Controller
 
     public function restablecerPassword(Request $request, User $usuario): JsonResponse
     {
+        abort_if($usuario->esAdministradorGeneral(), 403);
         $this->autorizarEdicion($request, $usuario);
         $datos = $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
 
@@ -112,7 +114,8 @@ class AdministracionRegionalController extends Controller
 
     private function autorizarEdicion(Request $request, User $usuario): void
     {
-        abort_if($usuario->esAdministradorGeneral() || $request->user()->is($usuario), 403);
+        abort_if($request->user()->is($usuario) || ($usuario->esAdministradorGeneral()
+            && $request->user()->email !== User::CORREO_ADMINISTRATIVO), 403);
     }
 
     private function validarUsuario(Request $request, ?User $usuario = null): array
