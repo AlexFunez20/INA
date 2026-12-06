@@ -62,7 +62,10 @@ class InventarioExcelTest extends TestCase
         $zip->close();
         $this->assertMatchesRegularExpression('/<c r="K10"(?: s="\d+")?(?: t="n")?><v>0(?:\.0+)?<\/v><\/c>/', $xml);
         $this->assertSame(0.0, (float) $hoja->getCell('K10')->getValue());
-        $this->assertSame(10, $hoja->getHighestDataRow());
+        $this->assertSame(11, $hoja->getHighestDataRow());
+        $this->assertSame('TOTAL', $hoja->getCell('B11')->getValue());
+        $this->assertSame(200.0, $hoja->getCell('L11')->getValue());
+        $this->assertSame('FFFF00', $hoja->getStyle('B11')->getFill()->getStartColor()->getRGB());
 
         Sanctum::actingAs($admin);
         $this->getJson('/api/v1/administracion/consulta/consolidado')

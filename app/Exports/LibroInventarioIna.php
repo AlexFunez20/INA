@@ -81,9 +81,14 @@ class LibroInventarioIna implements WithMultipleSheets
         $datos['RESUMEN'] = $datos['INVENTARIO'];
 
         $estructura = json_decode(file_get_contents(resource_path('inventario-ina-estructura.json')), true, flags: JSON_THROW_ON_ERROR);
+        $fechaCorte = \Illuminate\Support\Carbon::parse($this->corte)->locale('es')->translatedFormat('j \d\e F \d\e Y');
+        $encabezadoInventario = [
+            'C5' => 'REGIONAL DE: '.mb_strtoupper($this->regional),
+            'B6' => mb_strtoupper('Saldos al '.$fechaCorte),
+        ];
         $encabezados = [
-            'INVENTARIO' => ['C5' => $this->regional, 'B6' => "Saldo al {$this->corte}"],
-            'RESUMEN' => ['C5' => $this->regional, 'B6' => "Saldo al {$this->corte}"],
+            'INVENTARIO' => $encabezadoInventario,
+            'RESUMEN' => $encabezadoInventario,
             'Invent EACP' => ['B3' => $this->regional],
             'BALANCE' => ['B6' => $this->regional],
             'TIT.RECIB Y ENTREG' => ['B4' => $this->regional.' · '.$mensual['anio']],
