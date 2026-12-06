@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Exports\InventarioExport;
+use App\Exports\LibroInventarioIna;
 use App\Http\Controllers\Controller;
 use App\Models\Regional;
 use App\Services\MoraService;
@@ -36,8 +37,10 @@ class InventarioExcelController extends Controller
         $corte = now('America/Tegucigalpa');
         $nombre = $consolidado ? null : Regional::findOrFail($regional)->nombre;
 
+        $inventario = new InventarioExport($nombre, $corte->toDateString(), $mora->calcular($corte)->keyBy('orden_id'), $fechas);
+
         return Excel::download(
-            new InventarioExport($nombre, $corte->toDateString(), $mora->calcular($corte)->keyBy('orden_id'), $fechas),
+            $consolidado ? $inventario : new LibroInventarioIna($inventario, $request, $nombre, $corte->toDateString(), $fechas),
             $consolidado ? 'INA-inventario-consolidado.xlsx' : 'INA-inventario-regional.xlsx',
         );
     }

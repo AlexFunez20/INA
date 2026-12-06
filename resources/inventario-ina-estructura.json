@@ -1,0 +1,2128 @@
+{
+    "INVENTARIO": {
+        "inicio": 10,
+        "columnas": 27,
+        "cabeceras": {
+            "A8": [
+                "Nº",
+                null,
+                true
+            ],
+            "B8": [
+                "Nombre del Beneficiario",
+                null,
+                true
+            ],
+            "C1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "C3": [
+                "INVENTARIO DE TITULOS DE PROPIEDAD",
+                null,
+                true
+            ],
+            "C4": [
+                "CARTERA DE TITULOS, DEUDA AGRARIA",
+                null,
+                true
+            ],
+            "C8": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "D8": [
+                "NUMERO",
+                null,
+                true
+            ],
+            "D9": [
+                "IDENTIDAD",
+                null,
+                true
+            ],
+            "E9": [
+                "MUNICIPIO",
+                null,
+                true
+            ],
+            "F8": [
+                "Ubicación",
+                null,
+                true
+            ],
+            "G8": [
+                "Area",
+                null,
+                true
+            ],
+            "G9": [
+                "Has",
+                null,
+                true
+            ],
+            "H9": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I8": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I9": [
+                "Emision",
+                null,
+                true
+            ],
+            "J8": [
+                "Valor",
+                null,
+                true
+            ],
+            "J9": [
+                "Tierra",
+                null,
+                true
+            ],
+            "K8": [
+                "Valor",
+                null,
+                true
+            ],
+            "K9": [
+                "Gastos Adm",
+                null,
+                true
+            ],
+            "L8": [
+                "TOTAL",
+                null,
+                true
+            ],
+            "M8": [
+                "CALCULO DE LA MORA",
+                "FFFF00",
+                true
+            ],
+            "M9": [
+                "AL",
+                null,
+                true
+            ],
+            "N9": [
+                "DIAS",
+                null,
+                true
+            ],
+            "O9": [
+                "Años",
+                null,
+                true
+            ],
+            "P9": [
+                "Vl Cuota",
+                null,
+                true
+            ],
+            "Q9": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "R8": [
+                "REG.  DE LA PROPIEDAD",
+                null,
+                true
+            ],
+            "R9": [
+                "NO.",
+                null,
+                true
+            ],
+            "S9": [
+                "TOMO",
+                null,
+                true
+            ],
+            "T9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "U8": [
+                "REGISTRO I.N.A.",
+                null,
+                true
+            ],
+            "U9": [
+                "NO.",
+                null,
+                true
+            ],
+            "V9": [
+                "LISTA",
+                null,
+                true
+            ],
+            "W9": [
+                "ROLL0",
+                null,
+                true
+            ],
+            "X9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "Y8": [
+                "TIPO",
+                null,
+                true
+            ],
+            "Z8": [
+                "OBSERVACIONES",
+                null,
+                true
+            ]
+        },
+        "anchos": {
+            "A": 5.88671875,
+            "B": 41.5546875,
+            "C": 15.44140625,
+            "D": 18.109375,
+            "E": 18.6640625,
+            "F": 18.44140625,
+            "G": 12.5546875,
+            "H": 12.109375,
+            "I": 13,
+            "J": 16.6640625,
+            "K": 16.6640625,
+            "L": 18.33203125,
+            "M": 13.109375,
+            "N": 10.44140625,
+            "O": 11.88671875,
+            "P": 13.44140625,
+            "Q": 16.44140625,
+            "R": 11.44140625,
+            "S": 18.44140625,
+            "T": 13,
+            "U": 11.5546875,
+            "V": 11.5546875,
+            "W": 11.5546875,
+            "X": 11.5546875,
+            "Y": 11.5546875,
+            "Z": 39,
+            "AA": 10.88671875
+        },
+        "formatos": {
+            "B": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "D": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "E": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "F": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "H": "m\/d\/yyyy",
+            "I": "m\/d\/yyyy",
+            "J": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "K": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "L": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "M": "m\/d\/yyyy",
+            "Y": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "Z": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "AA": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ "
+        }
+    },
+    "Invent EACP": {
+        "inicio": 9,
+        "columnas": 47,
+        "cabeceras": {
+            "B1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "B7": [
+                "No.",
+                "CCFFCC",
+                true
+            ],
+            "C7": [
+                "benefic",
+                "CCFFCC",
+                true
+            ],
+            "D7": [
+                "identidad",
+                "CCFFCC",
+                true
+            ],
+            "E7": [
+                "No.",
+                "CCFFCC",
+                true
+            ],
+            "E8": [
+                "EXPEDIENTE",
+                "CCFFCC",
+                true
+            ],
+            "F7": [
+                "munic1",
+                "CCFFCC",
+                true
+            ],
+            "G7": [
+                "aldea",
+                "CCFFCC",
+                true
+            ],
+            "H7": [
+                "sexo",
+                "CCFFCC",
+                true
+            ],
+            "I7": [
+                "a_pagar",
+                "CCFFCC",
+                true
+            ],
+            "I8": [
+                "Vl. Original",
+                "CCFFCC",
+                true
+            ],
+            "J7": [
+                "cuotas",
+                "CCFFCC",
+                true
+            ],
+            "K7": [
+                "fecha_exp",
+                "CCFFCC",
+                true
+            ],
+            "L7": [
+                "tipo_cuota",
+                "CCFFCC",
+                true
+            ],
+            "M7": [
+                "ext_terren",
+                "CCFFCC",
+                true
+            ],
+            "M8": [
+                "AREA",
+                "CCFFCC",
+                true
+            ],
+            "N7": [
+                "fecha_titu",
+                "FF8080",
+                true
+            ],
+            "O7": [
+                "fe_fac",
+                "FF8080",
+                true
+            ],
+            "P7": [
+                "forma_pago",
+                "FF8080",
+                true
+            ],
+            "Q7": [
+                "VALOR TIERRA",
+                "FF8080",
+                true
+            ],
+            "R7": [
+                "GASTOS ADM",
+                "FF8080",
+                true
+            ],
+            "S7": [
+                "SALDO",
+                "FFCC00",
+                true
+            ],
+            "S8": [
+                "ACTUAL",
+                "FFCC00",
+                true
+            ],
+            "T7": [
+                "val_pagado",
+                "FF8080",
+                true
+            ],
+            "U7": [
+                "CALCULO DE LA MORA",
+                "FFFF00",
+                true
+            ],
+            "U8": [
+                "AL",
+                "FFFF00",
+                true
+            ],
+            "V8": [
+                "DIAS",
+                "FFFF00",
+                true
+            ],
+            "W8": [
+                "Años",
+                "FFFF00",
+                true
+            ],
+            "X8": [
+                "Vl Cuota",
+                "FFFF00",
+                true
+            ],
+            "Y8": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "Z8": [
+                "Observaciones",
+                null,
+                true
+            ],
+            "AA7": [
+                "modalidad",
+                "CCFFCC",
+                true
+            ],
+            "AB7": [
+                "fondo",
+                "CCFFCC",
+                true
+            ],
+            "AC7": [
+                "tramite",
+                "CCFFCC",
+                true
+            ],
+            "AD7": [
+                "fecha_inic",
+                "CCFFCC",
+                true
+            ],
+            "AE7": [
+                "tipo_titul",
+                "CCFFCC",
+                true
+            ],
+            "AF7": [
+                "objeto",
+                "CCFFCC",
+                true
+            ],
+            "AG7": [
+                "grupo",
+                "CCFFCC",
+                true
+            ],
+            "AH7": [
+                "organizaci",
+                "CCFFCC",
+                true
+            ],
+            "AI7": [
+                "personar",
+                "CCFFCC",
+                true
+            ],
+            "AJ7": [
+                "natu",
+                "CCFFCC",
+                true
+            ],
+            "AK7": [
+                "val_prima",
+                "CCFFCC",
+                true
+            ],
+            "AL7": [
+                "vence",
+                "CCFFCC",
+                true
+            ],
+            "AM7": [
+                "vencido",
+                "CCFFCC",
+                true
+            ],
+            "AN7": [
+                "tomo",
+                "CCFFCC",
+                true
+            ],
+            "AO7": [
+                "protocolo",
+                "CCFFCC",
+                true
+            ],
+            "AP7": [
+                "folio",
+                "CCFFCC",
+                true
+            ],
+            "AQ7": [
+                "fecha_regi",
+                "CCFFCC",
+                true
+            ],
+            "AR7": [
+                "lista",
+                "CCFFCC",
+                true
+            ],
+            "AS7": [
+                "rollo",
+                "CCFFCC",
+                true
+            ],
+            "AT7": [
+                "reg_agrari",
+                "CCFFCC",
+                true
+            ],
+            "AU7": [
+                "OBSERVACIONES",
+                "CCFFCC",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 2.44140625,
+            "B": 4,
+            "C": 30.6640625,
+            "D": 0,
+            "E": 14.6640625,
+            "F": 12.44140625,
+            "G": 15.33203125,
+            "H": 0,
+            "I": 15.44140625,
+            "J": 4.33203125,
+            "K": 0,
+            "L": 0,
+            "M": 10.88671875,
+            "N": 11.44140625,
+            "O": 0,
+            "P": 0,
+            "Q": 15.5546875,
+            "R": 11.88671875,
+            "S": 17.44140625,
+            "T": 14.88671875,
+            "U": -1,
+            "V": -1,
+            "W": -1,
+            "X": 13.5546875,
+            "Y": 15.5546875,
+            "Z": 26.5546875,
+            "AA": 14.33203125,
+            "AB": 0,
+            "AC": 0,
+            "AD": 0,
+            "AE": 0,
+            "AF": 0,
+            "AG": 0,
+            "AH": 0,
+            "AI": 0,
+            "AJ": 0,
+            "AK": 0,
+            "AL": 0,
+            "AM": 0,
+            "AN": 0,
+            "AO": 0,
+            "AP": 0,
+            "AQ": 0,
+            "AR": 0,
+            "AS": 0,
+            "AT": 0,
+            "AU": 34.6640625
+        },
+        "formatos": {
+            "A": "#,##0.00",
+            "I": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "K": "m\/d\/yyyy",
+            "N": "m\/d\/yyyy",
+            "Q": "#,##0.00",
+            "R": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "S": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "T": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "U": "m\/d\/yyyy",
+            "W": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "X": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "Y": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "Z": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-"
+        }
+    },
+    "Hoja1": {
+        "inicio": 1,
+        "columnas": 1,
+        "cabeceras": [],
+        "anchos": {
+            "A": -1
+        },
+        "formatos": []
+    },
+    "BALANCE": {
+        "inicio": 11,
+        "columnas": 12,
+        "cabeceras": {
+            "B4": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "B5": [
+                "INVENTARIO TITULOS DE PROPIEDAD, GRATUITOS Y MENORES DE 5 HAS.",
+                null,
+                true
+            ],
+            "B9": [
+                "Municipios",
+                "FFCC99",
+                true
+            ],
+            "C9": [
+                "No.Tit",
+                "FFCC99",
+                true
+            ],
+            "D8": [
+                "* Gratuitos",
+                "CCCCFF",
+                true
+            ],
+            "D9": [
+                "No.Tit.",
+                "CCCCFF",
+                true
+            ],
+            "E9": [
+                "Has.",
+                "CCCCFF",
+                true
+            ],
+            "F9": [
+                "GASTOS",
+                "CCCCFF",
+                true
+            ],
+            "G8": [
+                "**Menores de 5 Has",
+                "FFCC99",
+                true
+            ],
+            "G9": [
+                "No.Tit",
+                "FFCC99",
+                true
+            ],
+            "H9": [
+                "Has",
+                "FFCC99",
+                true
+            ],
+            "I9": [
+                "VALOR TIERRA",
+                "FFCC99",
+                true
+            ],
+            "J9": [
+                "GASTOS",
+                "FFCC99",
+                true
+            ],
+            "K9": [
+                "TOTAL",
+                "FFCC99",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 3.5546875,
+            "B": 20.109375,
+            "C": 8.88671875,
+            "D": 10.5546875,
+            "E": 12.44140625,
+            "F": 14,
+            "G": 10.44140625,
+            "H": 14.33203125,
+            "I": 18.88671875,
+            "J": 16.109375,
+            "K": 19.88671875,
+            "L": -1
+        },
+        "formatos": {
+            "E": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "F": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "H": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "I": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "J": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "K": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ "
+        }
+    },
+    "Titulos Nuevos": {
+        "inicio": 10,
+        "columnas": 15,
+        "cabeceras": {
+            "A8": [
+                "Nº",
+                "969696",
+                true
+            ],
+            "B8": [
+                "Nombre del Beneficiario",
+                "969696",
+                true
+            ],
+            "C4": [
+                "CARTERA DEUDA AGRARIA",
+                null,
+                true
+            ],
+            "C8": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "D8": [
+                "Ubicación",
+                "969696",
+                true
+            ],
+            "E9": [
+                "MUNICIPIO",
+                "969696",
+                true
+            ],
+            "F8": [
+                "Area",
+                "969696",
+                true
+            ],
+            "G8": [
+                "Fecha Incoado",
+                "969696",
+                true
+            ],
+            "I8": [
+                "Valor Tierra",
+                "969696",
+                true
+            ],
+            "J8": [
+                "Gastos Admos.",
+                "969696",
+                true
+            ],
+            "K8": [
+                "TOTAL",
+                "969696",
+                true
+            ],
+            "M8": [
+                "SEXO",
+                "969696",
+                true
+            ],
+            "N8": [
+                "FECHA DE",
+                "969696",
+                true
+            ],
+            "N9": [
+                "INGRESO",
+                "969696",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 3.88671875,
+            "B": 37.88671875,
+            "C": 14.44140625,
+            "D": 19.109375,
+            "E": 15.109375,
+            "F": 11.5546875,
+            "G": 12,
+            "H": 14.109375,
+            "I": 16.109375,
+            "J": 15.33203125,
+            "K": 16.77734375,
+            "L": 14.109375,
+            "M": 6.44140625,
+            "N": 12.6640625,
+            "O": -1
+        },
+        "formatos": {
+            "F": "0.000000",
+            "G": "m\/d\/yyyy",
+            "H": "m\/d\/yyyy",
+            "I": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "J": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "K": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "M": "0.00",
+            "N": "m\/d\/yyyy"
+        }
+    },
+    "TIT.RECIB Y ENTREG": {
+        "inicio": 9,
+        "columnas": 20,
+        "cabeceras": {
+            "B1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "B3": [
+                "RESUMEN MENSUAL DE TITULOS RECIBIDOS Y ENTREGADOS",
+                null,
+                true
+            ],
+            "B5": [
+                "TITULOS INDIVIDUALES",
+                null,
+                true
+            ],
+            "B7": [
+                "MES",
+                "CCFFFF",
+                true
+            ],
+            "B23": [
+                "TITULOS DE EMPRESAS CAMPESINAS",
+                null,
+                true
+            ],
+            "B25": [
+                "MES",
+                "CCFFFF",
+                true
+            ],
+            "C6": [
+                "RECIBIDOS",
+                "CCFFFF",
+                true
+            ],
+            "C7": [
+                "CANT",
+                "CCFFFF",
+                true
+            ],
+            "C24": [
+                "RECIBIDOS",
+                "CCFFFF",
+                true
+            ],
+            "C25": [
+                "CANT",
+                "CCFFFF",
+                true
+            ],
+            "D7": [
+                "H",
+                "CCFFFF",
+                true
+            ],
+            "E7": [
+                "Has",
+                "CCFFFF",
+                true
+            ],
+            "F7": [
+                "M",
+                "CCFFFF",
+                true
+            ],
+            "G7": [
+                "TIERRA",
+                "CCFFFF",
+                true
+            ],
+            "G25": [
+                "TIERRA",
+                "CCFFFF",
+                true
+            ],
+            "H7": [
+                "GASTOS ADM.",
+                "CCFFFF",
+                true
+            ],
+            "H25": [
+                "GASTOS ADM",
+                "CCFFFF",
+                true
+            ],
+            "I7": [
+                "VALOR",
+                "CCFFFF",
+                true
+            ],
+            "I25": [
+                "VALOR",
+                "CCFFFF",
+                true
+            ],
+            "K6": [
+                "ENTREGADOS",
+                "FFCC99",
+                true
+            ],
+            "K7": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "K24": [
+                "ENTREGADOS",
+                "FFCC99",
+                true
+            ],
+            "K25": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "L7": [
+                "H",
+                "FFCC99",
+                true
+            ],
+            "M7": [
+                "Has",
+                "FFCC99",
+                true
+            ],
+            "N7": [
+                "M",
+                "FFCC99",
+                true
+            ],
+            "O7": [
+                "TIERRA",
+                "FFCC99",
+                true
+            ],
+            "O25": [
+                "TIERRA",
+                "FFCC99",
+                true
+            ],
+            "P7": [
+                "GASTOS ADM",
+                "FFCC99",
+                true
+            ],
+            "P25": [
+                "GASTOS ADM",
+                "FFCC99",
+                true
+            ],
+            "Q7": [
+                "VALOR",
+                "FFCC99",
+                true
+            ],
+            "Q25": [
+                "VALOR",
+                "FFCC99",
+                true
+            ],
+            "S6": [
+                "SALDOS",
+                "CCFFFF",
+                true
+            ],
+            "S7": [
+                "CANT",
+                "CCFFFF",
+                true
+            ],
+            "S24": [
+                "SALDOS",
+                "CCFFFF",
+                true
+            ],
+            "S25": [
+                "CANT",
+                "CCFFFF",
+                true
+            ],
+            "T7": [
+                "VALOR",
+                "CCFFFF",
+                true
+            ],
+            "T25": [
+                "VALOR",
+                "CCFFFF",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 2.5546875,
+            "B": 15,
+            "C": 11.88671875,
+            "D": 0.33203125,
+            "E": 12.33203125,
+            "F": 0.109375,
+            "G": 16,
+            "H": 16.44140625,
+            "I": 14.6640625,
+            "J": 1.5546875,
+            "K": 6.44140625,
+            "L": 5.5546875,
+            "M": 12.6640625,
+            "N": 5,
+            "O": 14.109375,
+            "P": 13.88671875,
+            "Q": 14,
+            "R": 1.88671875,
+            "S": 6.33203125,
+            "T": 17.5546875
+        },
+        "formatos": {
+            "E": "0.00",
+            "G": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "H": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "I": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "M": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "O": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "P": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "Q": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "R": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "T": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ "
+        }
+    },
+    "MORA": {
+        "inicio": 10,
+        "columnas": 7,
+        "cabeceras": {
+            "B3": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "B4": [
+                "CONSOLIDADO DE MORA POR ANTIGÜEDAD DE CARTERA DE TITULOS DE PROPIEDAD, INDIVIDUALES Y EACP",
+                null,
+                true
+            ],
+            "B8": [
+                "TITULOS INDIVIDUALES",
+                null,
+                true
+            ],
+            "B9": [
+                "TIPO",
+                "FFCC99",
+                true
+            ],
+            "B18": [
+                "TITULOS DE EMPRESAS CAMPESINAS",
+                null,
+                true
+            ],
+            "B19": [
+                "TIPO",
+                "FFCC99",
+                true
+            ],
+            "C9": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "C19": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "D9": [
+                "MONTO",
+                "FFCC99",
+                true
+            ],
+            "D19": [
+                "MONTO",
+                "FFCC99",
+                true
+            ],
+            "E9": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "E19": [
+                "CANT",
+                "FFCC99",
+                true
+            ],
+            "F9": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "F19": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "G9": [
+                "%",
+                "FFCC99",
+                true
+            ],
+            "G19": [
+                "%",
+                "FFCC99",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 1.109375,
+            "B": 35.33203125,
+            "C": 8.109375,
+            "D": 25.5546875,
+            "E": 9.109375,
+            "F": 23.109375,
+            "G": 11.44140625
+        },
+        "formatos": {
+            "B": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "D": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "F": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "G": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ "
+        }
+    },
+    "RESUMEN": {
+        "inicio": 10,
+        "columnas": 27,
+        "cabeceras": {
+            "A8": [
+                "Nº",
+                null,
+                true
+            ],
+            "B8": [
+                "Nombre del Beneficiario",
+                null,
+                true
+            ],
+            "C1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "C3": [
+                "INVENTARIO DE TITULOS DE PROPIEDAD",
+                null,
+                true
+            ],
+            "C4": [
+                "CARTERA DE TITULOS, DEUDA AGRARIA",
+                null,
+                true
+            ],
+            "C8": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "D8": [
+                "NUMERO",
+                null,
+                true
+            ],
+            "D9": [
+                "IDENTIDAD",
+                null,
+                true
+            ],
+            "E9": [
+                "MUNICIPIO",
+                null,
+                true
+            ],
+            "F8": [
+                "Ubicación",
+                null,
+                true
+            ],
+            "G8": [
+                "Area",
+                null,
+                true
+            ],
+            "G9": [
+                "Has",
+                null,
+                true
+            ],
+            "H9": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I8": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I9": [
+                "Emision",
+                null,
+                true
+            ],
+            "J8": [
+                "Valor",
+                null,
+                true
+            ],
+            "J9": [
+                "Tierra",
+                null,
+                true
+            ],
+            "K8": [
+                "Valor",
+                null,
+                true
+            ],
+            "K9": [
+                "Gastos Adm",
+                null,
+                true
+            ],
+            "L8": [
+                "TOTAL",
+                null,
+                true
+            ],
+            "M8": [
+                "CALCULO DE LA MORA",
+                "FFFF00",
+                true
+            ],
+            "M9": [
+                "AL",
+                null,
+                true
+            ],
+            "N9": [
+                "DIAS",
+                null,
+                true
+            ],
+            "O9": [
+                "Años",
+                null,
+                true
+            ],
+            "P9": [
+                "Vl Cuota",
+                null,
+                true
+            ],
+            "Q9": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "R8": [
+                "REG.  DE LA PROPIEDAD",
+                null,
+                true
+            ],
+            "R9": [
+                "NO.",
+                null,
+                true
+            ],
+            "S9": [
+                "TOMO",
+                null,
+                true
+            ],
+            "T9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "U8": [
+                "REGISTRO I.N.A.",
+                null,
+                true
+            ],
+            "U9": [
+                "NO.",
+                null,
+                true
+            ],
+            "V9": [
+                "LISTA",
+                null,
+                true
+            ],
+            "W9": [
+                "ROLL0",
+                null,
+                true
+            ],
+            "X9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "Y8": [
+                "TIPO",
+                null,
+                true
+            ],
+            "Z8": [
+                "OBSERVACIONES",
+                null,
+                true
+            ]
+        },
+        "anchos": {
+            "A": 6.109375,
+            "B": 38.33203125,
+            "C": 15.33203125,
+            "D": 17,
+            "E": 16.33203125,
+            "F": 22.33203125,
+            "G": 11.88671875,
+            "H": -1,
+            "I": -1,
+            "J": 18.77734375,
+            "K": 16.33203125,
+            "L": 17.5546875,
+            "M": 15.109375,
+            "N": 15.109375,
+            "O": 15.109375,
+            "P": 15.109375,
+            "Q": 17.109375,
+            "R": 16.109375,
+            "S": 17.44140625,
+            "T": 16.109375,
+            "U": -1,
+            "V": -1,
+            "W": -1,
+            "X": -1,
+            "Y": -1,
+            "Z": -1,
+            "AA": 13.109375
+        },
+        "formatos": {
+            "H": "m\/d\/yyyy",
+            "I": "m\/d\/yyyy",
+            "J": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "K": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "L": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "M": "m\/d\/yyyy",
+            "O": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "P": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "Q": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "T": "m\/d\/yyyy",
+            "X": "m\/d\/yyyy"
+        }
+    },
+    "Tit Entregados": {
+        "inicio": 7,
+        "columnas": 36,
+        "cabeceras": {
+            "B5": [
+                "Nº",
+                null,
+                true
+            ],
+            "C5": [
+                "Nombre del Beneficiario",
+                null,
+                true
+            ],
+            "D5": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "F5": [
+                "NUMERO",
+                null,
+                true
+            ],
+            "F6": [
+                "IDENTIDAD",
+                null,
+                true
+            ],
+            "G6": [
+                "MUNICIPIO",
+                null,
+                true
+            ],
+            "H6": [
+                "N0. EXP.",
+                null,
+                true
+            ],
+            "I5": [
+                "Ubicación",
+                null,
+                true
+            ],
+            "J5": [
+                "Area",
+                null,
+                true
+            ],
+            "J6": [
+                "Has",
+                null,
+                true
+            ],
+            "K6": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "L6": [
+                "Has.",
+                null,
+                true
+            ],
+            "M6": [
+                "Emision",
+                null,
+                true
+            ],
+            "N5": [
+                "Valor",
+                null,
+                true
+            ],
+            "N6": [
+                "Tierra",
+                null,
+                true
+            ],
+            "O5": [
+                "Valor",
+                null,
+                true
+            ],
+            "O6": [
+                "Gastos Adm",
+                null,
+                true
+            ],
+            "P5": [
+                "TOTAL",
+                null,
+                true
+            ]
+        },
+        "anchos": {
+            "A": 9.33203125,
+            "B": 3.88671875,
+            "C": 35.44140625,
+            "D": 13.6640625,
+            "E": 15.44140625,
+            "F": 17.5546875,
+            "G": 15.44140625,
+            "H": 14.33203125,
+            "I": 16.109375,
+            "J": 3.109375,
+            "K": 14.44140625,
+            "L": 15.6640625,
+            "M": 15,
+            "N": 16.5546875,
+            "O": 16.5546875,
+            "P": 16.109375,
+            "Q": 11.6640625,
+            "R": 7.33203125,
+            "S": 13.88671875,
+            "T": 11,
+            "U": 13.109375,
+            "V": 14.6640625,
+            "W": 11,
+            "X": 11.109375,
+            "Y": 13,
+            "Z": 12.6640625,
+            "AA": 10.5546875,
+            "AB": 10.6640625,
+            "AC": 14.6640625,
+            "AD": 0.5546875,
+            "AE": 12,
+            "AF": 12.6640625,
+            "AG": -1,
+            "AH": -1,
+            "AI": -1,
+            "AJ": -1
+        },
+        "formatos": {
+            "C": "@",
+            "K": "m\/d\/yyyy",
+            "L": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "M": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "N": "_ * #,##0.00_ ;_ * \\-#,##0.00_ ;_ * \"-\"??_ ;_ @_ ",
+            "O": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "P": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ "
+        }
+    },
+    "TIT PAGADOS NO ENTREG": {
+        "inicio": 1,
+        "columnas": 28,
+        "cabeceras": [],
+        "anchos": {
+            "A": 5.5546875,
+            "B": 36.109375,
+            "C": 14.44140625,
+            "D": 17.44140625,
+            "E": 13.5546875,
+            "F": 20.33203125,
+            "G": 11.5546875,
+            "H": 11.5546875,
+            "I": 12.6640625,
+            "J": 12.5546875,
+            "K": 14,
+            "L": 14.109375,
+            "M": 12.109375,
+            "N": 11.5546875,
+            "O": 15.33203125,
+            "P": 14.33203125,
+            "Q": 13,
+            "R": 12.6640625,
+            "S": 11.5546875,
+            "T": 12.33203125,
+            "U": 11.5546875,
+            "V": 22.109375,
+            "W": -1,
+            "X": -1,
+            "Y": -1,
+            "Z": -1,
+            "AA": -1,
+            "AB": -1
+        },
+        "formatos": {
+            "H": "m\/d\/yyyy",
+            "I": "m\/d\/yyyy",
+            "J": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "K": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "L": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "M": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "P": "m\/d\/yyyy"
+        }
+    },
+    "LIBRO DIARIO": {
+        "inicio": 5,
+        "columnas": 12,
+        "cabeceras": {
+            "A4": [
+                "N0.",
+                "FFCC00",
+                true
+            ],
+            "B4": [
+                "FECHA",
+                "FFCC00",
+                true
+            ],
+            "C4": [
+                "NUMERO",
+                "FFCC00",
+                true
+            ],
+            "D4": [
+                "NOMBRE, EMPRESA,INDIVIDUAL",
+                "FFCC00",
+                true
+            ],
+            "E4": [
+                "IDENTIDAD (RTN)",
+                "FFCC00",
+                true
+            ],
+            "F4": [
+                "AREA",
+                "FFCC00",
+                true
+            ],
+            "G4": [
+                "VALOR TIERRA",
+                "FFCC00",
+                true
+            ],
+            "H4": [
+                "GASTOS ADMINISTRATIVOS",
+                "FFCC00",
+                true
+            ],
+            "I4": [
+                "OTROS INGRESOS",
+                "FFCC00",
+                true
+            ],
+            "J4": [
+                "TOTAL",
+                "FFCC00",
+                true
+            ],
+            "K4": [
+                "TELEFONO",
+                "FFCC00",
+                true
+            ],
+            "L4": [
+                "OBSERVACIONES",
+                "FFCC00",
+                true
+            ]
+        },
+        "anchos": {
+            "A": 6.44140625,
+            "B": 12.6640625,
+            "C": 12.77734375,
+            "D": 35.33203125,
+            "E": 16.6640625,
+            "F": 14,
+            "G": 16.109375,
+            "H": 20.33203125,
+            "I": -1,
+            "J": 14.5546875,
+            "K": -1,
+            "L": 16.6640625
+        },
+        "formatos": {
+            "B": "m\/d\/yyyy",
+            "G": "_-[$L-480A]* #,##0.00_-;\\-[$L-480A]* #,##0.00_-;_-[$L-480A]* \"-\"??_-;_-@_-",
+            "H": "_-[$L-480A]* #,##0.00_-;\\-[$L-480A]* #,##0.00_-;_-[$L-480A]* \"-\"??_-;_-@_-",
+            "I": "_-[$L-480A]* #,##0.00_-;\\-[$L-480A]* #,##0.00_-;_-[$L-480A]* \"-\"??_-;_-@_-",
+            "J": "_-[$L-480A]* #,##0.00_-;\\-[$L-480A]* #,##0.00_-;_-[$L-480A]* \"-\"??_-;_-@_-"
+        }
+    },
+    "EMPRESAS AL DIA CON LOS PAGOS": {
+        "inicio": 2,
+        "columnas": 10,
+        "cabeceras": {
+            "A1": [
+                "N0.",
+                "C0C0C0",
+                false
+            ],
+            "B1": [
+                "E.A.C.P.",
+                "C0C0C0",
+                false
+            ],
+            "C1": [
+                "EXP. N0.",
+                "C0C0C0",
+                false
+            ],
+            "D1": [
+                "FEHA",
+                "C0C0C0",
+                false
+            ],
+            "E1": [
+                "N0. REL. INGRESOS",
+                "C0C0C0",
+                false
+            ],
+            "F1": [
+                "HAS.",
+                "C0C0C0",
+                false
+            ],
+            "G1": [
+                "SALDO INICIAL",
+                "C0C0C0",
+                false
+            ],
+            "H1": [
+                "TIERRA",
+                "C0C0C0",
+                false
+            ],
+            "I1": [
+                "GASTOS",
+                "C0C0C0",
+                false
+            ],
+            "J1": [
+                "TOTAL",
+                "C0C0C0",
+                false
+            ]
+        },
+        "anchos": {
+            "A": 8.33203125,
+            "B": 14.109375,
+            "C": 14.6640625,
+            "D": 10.5546875,
+            "E": 16.33203125,
+            "F": 8.88671875,
+            "G": 13.6640625,
+            "H": 12.33203125,
+            "I": 12.33203125,
+            "J": 13.6640625
+        },
+        "formatos": {
+            "G": "_-\"L\"* #,##0.00_-;\\-\"L\"* #,##0.00_-;_-\"L\"* \"-\"??_-;_-@_-",
+            "I": "_-\"L\"* #,##0.00_-;\\-\"L\"* #,##0.00_-;_-\"L\"* \"-\"??_-;_-@_-",
+            "J": "_-\"L\"* #,##0.00_-;\\-\"L\"* #,##0.00_-;_-\"L\"* \"-\"??_-;_-@_-"
+        }
+    },
+    "TITULOS EN TEGUS": {
+        "inicio": 10,
+        "columnas": 27,
+        "cabeceras": {
+            "A8": [
+                "Nº",
+                null,
+                true
+            ],
+            "B8": [
+                "Nombre del Beneficiario",
+                null,
+                true
+            ],
+            "C1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "C3": [
+                "INVENTARIO DE TITULOS DE PROPIEDAD",
+                null,
+                true
+            ],
+            "C4": [
+                "CARTERA DE TITULOS, DEUDA AGRARIA",
+                null,
+                true
+            ],
+            "C8": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "D8": [
+                "NUMERO",
+                null,
+                true
+            ],
+            "D9": [
+                "IDENTIDAD",
+                null,
+                true
+            ],
+            "E9": [
+                "MUNICIPIO",
+                null,
+                true
+            ],
+            "F8": [
+                "Ubicación",
+                null,
+                true
+            ],
+            "G8": [
+                "Area",
+                null,
+                true
+            ],
+            "G9": [
+                "Has",
+                null,
+                true
+            ],
+            "H9": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I8": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I9": [
+                "Emision",
+                null,
+                true
+            ],
+            "J8": [
+                "Valor",
+                null,
+                true
+            ],
+            "J9": [
+                "Tierra",
+                null,
+                true
+            ],
+            "K8": [
+                "Valor",
+                null,
+                true
+            ],
+            "K9": [
+                "Gastos Adm",
+                null,
+                true
+            ],
+            "L8": [
+                "TOTAL",
+                "FFCC99",
+                true
+            ],
+            "M8": [
+                "CALCULO DE LA MORA",
+                "FFFF00",
+                true
+            ],
+            "N9": [
+                "DIAS",
+                "FFFF00",
+                true
+            ],
+            "O9": [
+                "Años",
+                "FFFF00",
+                true
+            ],
+            "P9": [
+                "Vl Cuota",
+                "FFFF00",
+                true
+            ],
+            "Q9": [
+                "MORA",
+                "FFCC99",
+                true
+            ],
+            "R8": [
+                "SALDO",
+                null,
+                true
+            ],
+            "R9": [
+                "EN MORA",
+                null,
+                true
+            ],
+            "S8": [
+                "REG.  DE LA PROPIEDAD",
+                null,
+                true
+            ],
+            "S9": [
+                "NO.",
+                null,
+                true
+            ],
+            "T9": [
+                "TOMO",
+                null,
+                true
+            ],
+            "U9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "V8": [
+                "REGISTRO I.N.A.",
+                null,
+                true
+            ],
+            "V9": [
+                "NO.",
+                null,
+                true
+            ],
+            "W9": [
+                "LISTA",
+                null,
+                true
+            ],
+            "X9": [
+                "ROLL0",
+                null,
+                true
+            ],
+            "Y9": [
+                "FECHA",
+                null,
+                true
+            ],
+            "Z8": [
+                "TIPO",
+                null,
+                true
+            ],
+            "AA8": [
+                "OBSERVACIONES",
+                null,
+                true
+            ]
+        },
+        "anchos": {
+            "A": 7.44140625,
+            "B": 34.44140625,
+            "C": 9.5546875,
+            "D": 15.5546875,
+            "E": 13.109375,
+            "F": 13.109375,
+            "G": 13.88671875,
+            "H": -1,
+            "I": -1,
+            "J": 15.5546875,
+            "K": 13.5546875,
+            "L": 13.109375,
+            "M": 14.6640625,
+            "N": -1,
+            "O": -1,
+            "P": -1,
+            "Q": -1,
+            "R": -1,
+            "S": -1,
+            "T": -1,
+            "U": -1,
+            "V": -1,
+            "W": -1,
+            "X": -1,
+            "Y": -1,
+            "Z": -1,
+            "AA": 16
+        },
+        "formatos": {
+            "H": "m\/d\/yyyy",
+            "I": "m\/d\/yyyy",
+            "J": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "K": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "L": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "M": "m\/d\/yyyy",
+            "O": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "P": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "Q": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "R": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "Y": "m\/d\/yyyy"
+        }
+    },
+    "Hoja4": {
+        "inicio": 7,
+        "columnas": 27,
+        "cabeceras": {
+            "A5": [
+                "Nº",
+                null,
+                true
+            ],
+            "B5": [
+                "Nombre del Beneficiario",
+                null,
+                true
+            ],
+            "C1": [
+                "INSTITUTO NACIONAL AGRARIO, I.N.A.",
+                null,
+                true
+            ],
+            "C3": [
+                "INVENTARIO DE TITULOS DE PROPIEDAD",
+                null,
+                true
+            ],
+            "C4": [
+                "CARTERA DE TITULOS, DEUDA AGRARIA",
+                null,
+                true
+            ],
+            "C5": [
+                "Nº Exp",
+                "969696",
+                true
+            ],
+            "D5": [
+                "NUMERO",
+                null,
+                true
+            ],
+            "D6": [
+                "IDENTIDAD",
+                null,
+                true
+            ],
+            "E6": [
+                "MUNICIPIO",
+                null,
+                true
+            ],
+            "F5": [
+                "Ubicación",
+                null,
+                true
+            ],
+            "G5": [
+                "Area",
+                null,
+                true
+            ],
+            "G6": [
+                "Has",
+                null,
+                true
+            ],
+            "H6": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I5": [
+                "Fecha Incoado",
+                null,
+                true
+            ],
+            "I6": [
+                "Emision",
+                null,
+                true
+            ],
+            "J5": [
+                "Valor",
+                null,
+                true
+            ],
+            "J6": [
+                "Tierra",
+                null,
+                true
+            ],
+            "K5": [
+                "Valor",
+                null,
+                true
+            ],
+            "K6": [
+                "Gastos Adm",
+                null,
+                true
+            ],
+            "L5": [
+                "TOTAL",
+                null,
+                true
+            ],
+            "R5": [
+                "REG.  DE LA PROPIEDAD",
+                null,
+                true
+            ],
+            "R6": [
+                "NO.",
+                null,
+                true
+            ],
+            "S6": [
+                "TOMO",
+                null,
+                true
+            ],
+            "T6": [
+                "FECHA",
+                null,
+                true
+            ],
+            "U5": [
+                "REGISTRO I.N.A.",
+                null,
+                true
+            ],
+            "U6": [
+                "NO.",
+                null,
+                true
+            ],
+            "V6": [
+                "LISTA",
+                null,
+                true
+            ],
+            "W6": [
+                "ROLL0",
+                null,
+                true
+            ],
+            "X6": [
+                "FECHA",
+                null,
+                true
+            ],
+            "Y5": [
+                "TIPO",
+                null,
+                true
+            ],
+            "Z5": [
+                "OBSERVACIONES",
+                null,
+                true
+            ]
+        },
+        "anchos": {
+            "A": 5.6640625,
+            "B": 38.5546875,
+            "C": 15.33203125,
+            "D": 15.77734375,
+            "E": 20.6640625,
+            "F": 14.33203125,
+            "G": -1,
+            "H": -1,
+            "I": -1,
+            "J": 14.21875,
+            "K": 16,
+            "L": 16.77734375,
+            "M": 14.44140625,
+            "N": -1,
+            "O": -1,
+            "P": -1,
+            "Q": -1,
+            "R": -1,
+            "S": -1,
+            "T": -1,
+            "U": -1,
+            "V": -1,
+            "W": -1,
+            "X": -1,
+            "Y": -1,
+            "Z": -1,
+            "AA": -1
+        },
+        "formatos": {
+            "H": "m\/d\/yyyy",
+            "I": "m\/d\/yyyy",
+            "J": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "K": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "L": "_ \"L.\"\\ * #,##0.00_ ;_ \"L.\"\\ * \\-#,##0.00_ ;_ \"L.\"\\ * \"-\"??_ ;_ @_ ",
+            "M": "m\/d\/yyyy",
+            "O": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "P": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "Q": "_-* #,##0.00\\ _€_-;\\-* #,##0.00\\ _€_-;_-* \"-\"??\\ _€_-;_-@_-",
+            "X": "m\/d\/yyyy"
+        }
+    }
+}

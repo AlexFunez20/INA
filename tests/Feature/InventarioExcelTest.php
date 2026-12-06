@@ -41,7 +41,18 @@ class InventarioExcelTest extends TestCase
         $this->getJson('/api/v1/administracion/consulta/consolidado')->assertForbidden();
         $this->getJson('/api/v1/inventario/excel?consolidado=1')->assertForbidden();
         $regional = $this->get('/api/v1/inventario/excel')->assertOk()->assertDownload('INA-inventario-regional.xlsx');
-        $hoja = IOFactory::load($regional->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $libro = IOFactory::load($regional->baseResponse->getFile()->getPathname());
+        $this->assertSame([
+            'INVENTARIO', 'Invent EACP', 'Hoja1', 'BALANCE', 'Titulos Nuevos', 'TIT.RECIB Y ENTREG', 'MORA',
+            'RESUMEN', 'Tit Entregados', 'TIT PAGADOS NO ENTREG', 'LIBRO DIARIO',
+            'EMPRESAS AL DIA CON LOS PAGOS', 'TITULOS EN TEGUS', 'Hoja4',
+        ], $libro->getSheetNames());
+        $this->assertSame('hidden', $libro->getSheetByName('Hoja1')->getSheetState());
+        $this->assertSame('NUMERO', $libro->getSheetByName('LIBRO DIARIO')->getCell('C4')->getValue());
+        $this->assertSame('EXP-'.$sede->id, $libro->getSheetByName('Titulos Nuevos')->getCell('C10')->getValue());
+        $this->assertSame(1, $libro->getSheetByName('BALANCE')->getCell('C11')->getValue());
+        $this->assertSame(1, $libro->getSheetByName('TIT.RECIB Y ENTREG')->getCell('S21')->getValue());
+        $hoja = $libro->getActiveSheet();
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
         $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $hoja->getCell('B10')->getDataType());
