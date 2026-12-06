@@ -4,7 +4,7 @@ import Balance from './Balance.vue';
 import ResumenMensual from './ResumenMensual.vue';
 import './inventario.css';
 
-const props = defineProps({ preview: Boolean });
+const props = defineProps({ preview: Boolean, consultaRegional: Object });
 const demo = [
     { id: 148, expediente: 'INA-2026-0148', beneficiario: { nombre: 'María López' }, municipio: { nombre: 'Arizona' }, estado: 'en_existencia' },
     { id: 147, expediente: 'INA-2026-0147', beneficiario: { nombre: 'Carlos Montoya' }, municipio: { nombre: 'Tela' }, estado: 'en_ip' },
@@ -36,6 +36,7 @@ const sectionPaths = {
 };
 const routeBase = props.preview ? '/vista-previa' : '';
 function updateLocation(path) {
+    if (props.consultaRegional) return;
     const destination = routeBase + path;
     if (window.location.pathname !== destination) window.history.pushState(null, '', destination);
 }
@@ -72,14 +73,14 @@ const money = value => value == null ? '—' : 'L ' + Number(value).toLocaleStri
 const amountBeforeOrder = title => ['en_existencia', 'en_ip'].includes(title.estado) && Number(title.total) > 0 ? title.total : null;
 const status = value => ({ en_existencia: 'En existencia', en_ip: 'En IP', pagado_no_entregado: 'Pagado no entregado', entregado: 'Entregado', anulado: 'Anulado' })[value] || value;
 const page = ref('panel');
-const session = ref(props.preview ? { nombre: 'Operadora de ejemplo', regional_nombre: 'Litoral Atlántico' } : null);
+const session = ref(props.consultaRegional ? { regional_id: props.consultaRegional.id, regional_nombre: props.consultaRegional.nombre } : props.preview ? { nombre: 'Operadora de ejemplo', regional_nombre: 'Litoral Atlántico' } : null);
 const initials = computed(() => (session.value?.nombre || '').trim().split(/\s+/).filter(Boolean)
     .slice(0, 2).map(word => Array.from(word)[0]).join('').toUpperCase());
 const regionalLabel = computed(() => session.value?.regional_nombre
     || (session.value?.rol === 'administrador_general' ? 'Administración general' : 'Sin regional asignada'));
 const sessionKey = 'ina.token';
 const token = ref('');
-const restoringSession = ref(!props.preview);
+const restoringSession = ref(!props.preview && !props.consultaRegional);
 let expirationTimer;
 let lastRenewal = 0;
 let renewing = false;
@@ -186,7 +187,10 @@ async function api(path, options = {}) {
     const headers = { Accept: 'application/json', ...options.headers };
     if (token.value) headers.Authorization = 'Bearer ' + token.value;
     if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
-    const response = await fetch('/api/v1/' + path, { ...options, headers, credentials: 'omit' });
+    const consulta = props.consultaRegional;
+    if (consulta) headers['X-Regional-Id'] = String(consulta.id);
+    const base = consulta ? '/api/v1/administracion/consulta/' : '/api/v1/';
+    const response = await fetch(base + path, { ...options, headers, credentials: consulta ? 'same-origin' : 'omit' });
     if (!response.ok) {
         const problem = await response.json().catch(() => ({}));
         const message = Object.values(problem.errors || {}).flat().join(' ') || problem.message || 'No se pudo completar la solicitud.';
@@ -598,6 +602,12 @@ function saveBillFile(blob, orderNumber) {
     anchor.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+const reportesExcel = {
+    existencias: 'Existencias', ordenes: 'Órdenes de ingreso', abonos: 'Abonos',
+    'deuda-municipio': 'Deuda por municipio', 'deuda-tipo': 'Deuda por tipo', 'mora-antiguedad': 'Mora por antigüedad',
+};
+const reporteExcel = ref('');
+
 async function descargarInventario(reporte = '') {
     await run(async () => {
         const path = reporte ? 'reportes/' + reporte + '/excel' : 'inventario/excel';
@@ -617,6 +627,7 @@ async function downloadBill() {
     });
 }
 onMounted(async () => {
+    if (props.consultaRegional) { await choose('panel', false); return; }
 
     window.addEventListener('popstate', restoreLocation);
     window.addEventListener('pageshow', renewOnRestore);
@@ -689,8 +700,11 @@ watch(busy, loading => {
             <p v-if="error" class="error" role="alert">{{ error }}</p>
         </form>
     </main>
-    <div v-else class="shell">
-        <aside>
+    <div v-else :class="consultaRegional ? 'consulta-ina' : 'shell'">
+        <nav v-if="consultaRegional" class="consulta-tabs" aria-label="Apartados de la regional">
+            <button v-for="[key, label] in navigation" :key="key" type="button" :aria-current="page === key ? 'page' : undefined" :disabled="busy" @click="choose(key)">{{ label }}</button>
+        </nav>
+        <aside v-if="!consultaRegional">
             <div class="sidebar-brand">
                 <img class="sidebar-emblem" :src="'/img/emblema-ina-acceso-1080.png'" alt="" width="60" height="60">
                 <strong class="brand-name">Gestión Agraria</strong>
@@ -715,6 +729,15 @@ watch(busy, loading => {
             </div>
         </aside>
         <main class="content">
+            <form v-if="consultaRegional && page === 'panel'" class="consulta-reportes" @submit.prevent="descargarInventario(reporteExcel)">
+                <label>Reportes de la regional
+                    <select v-model="reporteExcel" :disabled="busy">
+                        <option value="">Seleccioná un reporte</option>
+                        <option v-for="(label, key) in reportesExcel" :key="key" :value="key">{{ label }}</option>
+                    </select>
+                </label>
+                <button class="primary" :disabled="busy || !reporteExcel">Descargar reporte</button>
+            </form>
             <header :class="{ 'encabezado-resumen': page === 'resumen' }">
                 <div><small>GESTIÓN DE TÍTULOS AGRARIOS</small>
                     <h1 id="inventario-titulo" tabindex="-1">{{ page === 'expediente' && record ? 'Expediente ' + record.expediente : sections[page] }}</h1>
@@ -724,11 +747,11 @@ watch(busy, loading => {
                     <p v-else-if="page === 'expediente' && record">{{ [record.beneficiario?.nombre, record.municipio?.nombre, status(record.estado)].filter(Boolean).join(' · ') }}</p>
                 </div>
                 <div v-if="['panel', 'nuevos'].includes(page)" class="expediente-actions">
-                    <button v-if="page === 'panel' && (canImport || preview)" class="link" :disabled="busy" @click="choose('importar')">Importar Excel</button>
+                    <button v-if="page === 'panel' && !consultaRegional && (canImport || preview)" class="link" :disabled="busy" @click="choose('importar')">Importar Excel</button>
                     <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
-                    <button class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
+                    <button v-if="!consultaRegional" class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
                 </div>
-                <button v-if="page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>
+                <button v-if="!consultaRegional && page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>
                 <button v-if="page === 'municipios' && (preview || session.rol === 'administrador_general')" class="primary" :disabled="busy" @click="showAction('municipio')">Nuevo municipio</button>
                 <form v-if="page === 'resumen'" class="filtros-resumen" aria-label="Período del resumen" @submit.prevent="run(load)">
                     <label>Mes
@@ -885,14 +908,14 @@ watch(busy, loading => {
                         </div>
                     </div>
                     <div class="expediente-actions">
-                        <button v-if="!preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('entrega')">Marcar como entregado</button>
-                        <button v-if="!preview" type="button" class="link" :disabled="record.estado === 'entregado' || busy" @click="showAction('numero')">Editar N.º del título</button>
+                        <button v-if="!consultaRegional && !preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('entrega')">Marcar como entregado</button>
+                        <button v-if="!consultaRegional && !preview" type="button" class="link" :disabled="record.estado === 'entregado' || busy" @click="showAction('numero')">Editar N.º del título</button>
                         <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('movimientos')">Ver movimientos</button>
-                        <button v-if="order && Number(order.saldo) > 0" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('abono')">Registrar abono</button>
+                        <button v-if="!consultaRegional && order && Number(order.saldo) > 0" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('abono')">Registrar abono</button>
                         <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('ip')">Ver envíos al IP</button>
-                        <button class="primary" :disabled="record.estado === 'entregado' || busy || Boolean(order) || record.estado === 'anulado'" @click="showAction('orden')">Crear orden de ingreso</button>
-                        <p v-if="!order && !['anulado', 'entregado'].includes(record.estado)" class="pending-order">Creá una orden de ingreso para habilitar los abonos.</p>
-                        <button v-if="order" class="primary" :disabled="record.estado === 'entregado' || busy || preview" @click="downloadBill">Pago con Banadesa</button>
+                        <button v-if="!consultaRegional" class="primary" :disabled="record.estado === 'entregado' || busy || Boolean(order) || record.estado === 'anulado'" @click="showAction('orden')">Crear orden de ingreso</button>
+                        <p v-if="!consultaRegional && !order && !['anulado', 'entregado'].includes(record.estado)" class="pending-order">Creá una orden de ingreso para habilitar los abonos.</p>
+                        <button v-if="!consultaRegional && order" class="primary" :disabled="record.estado === 'entregado' || busy || preview" @click="downloadBill">Pago con Banadesa</button>
                     </div>
                     <section v-if="record.estado !== 'entregado' && actionPanel && actionPanel !== 'municipio'" class="card">
                         <h2>{{ detailsAction }}</h2>
@@ -1038,6 +1061,12 @@ watch(busy, loading => {
 .abono-resumen dl { display: flex; flex-wrap: wrap; gap: .75rem 1.75rem; margin: 0; }
 .abono-resumen dt { font-size: .8rem; color: #496257; }
 .abono-resumen dd { margin: .2rem 0 0; font-weight: 650; }
+.consulta-ina { min-width: 0; color: #193c30; }
+.consulta-ina .content { padding: 1.25rem 0; min-height: 0; }
+.consulta-tabs { display: flex; flex-wrap: wrap; gap: .4rem; }
+.consulta-tabs button { padding: .55rem .8rem; border-radius: .5rem; color: CanvasText; }
+.consulta-reportes { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.consulta-tabs [aria-current="page"] { background: #28634f; color: white; }
 .pending-order { display: block; color: #50685e; font-size: .875rem; }
 .abono-saldo { color: #1b513e; font-variant-numeric: tabular-nums; }
 .abono-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }

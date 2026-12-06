@@ -11,6 +11,8 @@ class TituloResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'regional_nombre' => $this->whenHas('regional_nombre'),
+            'fecha_alta' => $this->whenHas('regional_nombre', fn () => $this->created_at?->toDateString()),
             'numero' => $this->numero,
             'expediente' => $this->expediente,
             'estado' => $this->estado,

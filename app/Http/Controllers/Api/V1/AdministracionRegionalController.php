@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\TituloResource;
 use App\Models\Regional;
+use App\Models\Titulo;
 use App\Models\User;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -27,6 +29,32 @@ class AdministracionRegionalController extends Controller
         abort_unless($request->attributes->has('regional_id'), 422, 'Selecciona una regional.');
 
         return $panel->index($deuda);
+    }
+
+    public function reporteExcel(Request $request, string $reporte, ReporteController $reportes): \Symfony\Component\HttpFoundation\Response
+    {
+        abort_unless($request->attributes->has('regional_id'), 422, 'Seleccioná una regional.');
+
+        return $reportes->excel($request, $reporte);
+    }
+
+    public function consolidado(Request $request): JsonResponse
+    {
+        abort_if($request->attributes->has('regional_id'), 422, 'El consolidado incluye todas las regionales.');
+        $fechas = $request->validate([
+            'desde' => ['nullable', 'date_format:Y-m-d'],
+            'hasta' => ['nullable', 'date_format:Y-m-d', Rule::when($request->filled('desde'), 'after_or_equal:desde')],
+        ]);
+        $titulos = Titulo::query()
+            ->select('titulos.*', 'regionales.nombre as regional_nombre')
+            ->leftJoin('regionales', 'regionales.id', '=', 'titulos.regional_id')
+            ->with(['beneficiario', 'municipio', 'tipoTitulo'])
+            ->when($fechas['desde'] ?? null, fn ($query, $fecha) => $query->whereDate('titulos.created_at', '>=', $fecha))
+            ->when($fechas['hasta'] ?? null, fn ($query, $fecha) => $query->whereDate('titulos.created_at', '<=', $fecha))
+            ->orderBy('regionales.nombre')->orderBy('titulos.created_at')->orderBy('titulos.id')
+            ->paginate(min(max($request->integer('per_page', 25), 1), 100));
+
+        return $this->paginated($titulos, TituloResource::class);
     }
 
     public function regionales(): JsonResponse

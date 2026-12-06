@@ -1,0 +1,65 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Beneficiario;
+use App\Models\Municipio;
+use App\Models\Regional;
+use App\Models\Titulo;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\TestCase;
+
+class InventarioExcelTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_regional_y_consolidado_exportan_solo_los_titulos_autorizados(): void
+    {
+        $sede = Regional::create(['nombre' => 'Atlántida']);
+        $otra = Regional::create(['nombre' => 'Colón']);
+        $municipio = Municipio::create(['nombre' => 'Municipio de prueba']);
+        foreach ([$sede, $otra] as $regional) {
+            $persona = new Beneficiario(['nombre' => '=1+1', 'identidad' => '001002003']);
+            $persona->regional_id = $regional->id;
+            $persona->save();
+
+            $titulo = new Titulo([
+                'expediente' => 'EXP-'.$regional->id, 'beneficiario_id' => $persona->id,
+                'municipio_id' => $municipio->id, 'valor_tierra' => 200, 'gastos_admon' => 0,
+            ]);
+            $titulo->regional_id = $regional->id;
+            $titulo->save();
+        }
+
+        $admin = User::factory()->create();
+        $operador = User::factory()->create(['rol' => 'operador_regional', 'regional_id' => $sede->id]);
+        Sanctum::actingAs($operador);
+        $this->getJson('/api/v1/administracion/consulta/consolidado')->assertForbidden();
+        $this->getJson('/api/v1/inventario/excel?consolidado=1')->assertForbidden();
+        $regional = $this->get('/api/v1/inventario/excel')->assertOk()->assertDownload('INA-inventario-regional.xlsx');
+        $hoja = IOFactory::load($regional->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
+        $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
+        $this->assertSame(DataType::TYPE_STRING, $hoja->getCell('B10')->getDataType());
+        $zip = new \ZipArchive();
+        $zip->open($regional->baseResponse->getFile()->getPathname());
+        $xml = $zip->getFromName('xl/worksheets/sheet1.xml');
+        $zip->close();
+        $this->assertMatchesRegularExpression('/<c r="K10"(?: s="\d+")?(?: t="n")?><v>0(?:\.0+)?<\/v><\/c>/', $xml);
+        $this->assertSame(0.0, (float) $hoja->getCell('K10')->getValue());
+        $this->assertSame(10, $hoja->getHighestDataRow());
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/administracion/consulta/consolidado')
+            ->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.0.regional_nombre', $sede->nombre);
+        $consolidado = $this->get('/api/v1/administracion/consulta/inventario/excel?consolidado=1')
+            ->assertOk()->assertDownload('INA-inventario-consolidado.xlsx');
+        $hoja = IOFactory::load($consolidado->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $this->assertSame('Atlántida', $hoja->getCell('A10')->getValue());
+        $this->assertSame('Colón', $hoja->getCell('A11')->getValue());
+    }
+}

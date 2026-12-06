@@ -55,6 +55,31 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
             Route::put('usuarios/{usuario}/password', 'restablecerPassword');
         });
 
+    Route::middleware([
+        \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
+        \App\Http\Middleware\AdministradorGeneral::class,
+    ])->prefix('administracion/consulta')->group(function () {
+        Route::get('consolidado', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'consolidado']);
+        Route::get('inventario/excel', \App\Http\Controllers\Api\V1\InventarioExcelController::class);
+        Route::get('panel', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'resumenInventario']);
+        Route::get('municipios', [CatalogoController::class, 'municipios']);
+        Route::get('titulos', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'inventario']);
+        Route::get('titulos/{titulo}', [TituloController::class, 'show'])->whereNumber('titulo');
+        Route::get('titulos/{titulo}/historial-ip', [InstitutoPropiedadController::class, 'historial']);
+        Route::get('inventario/movimientos', [\App\Http\Controllers\Api\V1\MovimientoInventarioController::class, 'index']);
+        Route::get('ip/titulos', [InstitutoPropiedadController::class, 'titulosEnIp']);
+        Route::get('cartera-empresas', \App\Http\Controllers\Api\V1\CarteraEmpresasController::class);
+        Route::get('empresas-al-dia', [MoraController::class, 'empresasAlDia']);
+        Route::get('libro-diario', [LibroDiarioController::class, 'index']);
+        Route::get('inventario/resumen-mensual', \App\Http\Controllers\Api\V1\ResumenMensualController::class);
+        Route::get('balance', \App\Http\Controllers\Api\V1\BalanceController::class);
+        Route::get('reportes/{reporte}/excel', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'reporteExcel'])
+            ->where('reporte', 'existencias|ordenes|abonos|deuda-municipio|deuda-tipo|mora-antiguedad');
+        Route::get('ordenes-ingreso', [OrdenIngresoController::class, 'index']);
+        Route::get('ordenes-ingreso/{orden}/abonos', [AbonoController::class, 'index']);
+        Route::get('mora', [MoraController::class, 'index']);
+    });
+
     Route::get('inventario/excel', \App\Http\Controllers\Api\V1\InventarioExcelController::class);
 
     // Sesión de la administradora
