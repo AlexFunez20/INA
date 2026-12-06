@@ -85,21 +85,27 @@ class InventarioExcelTest extends TestCase
         $consolidado = $this->get('/api/v1/administracion/consulta/inventario/excel?consolidado=1')
             ->assertOk()->assertDownload('INA-inventario-consolidado.xlsx');
         $libroConsolidado = IOFactory::load($consolidado->baseResponse->getFile()->getPathname());
-        $this->assertCount(2 + 14 * Regional::count(), $libroConsolidado->getSheetNames());
-        $this->assertContains(['R'.$sede->id, 'Atlántida'], $libroConsolidado->getSheetByName('REGIONALES')->toArray());
-        foreach ([$sede, $otra] as $regional) {
-            $prefijo = 'R'.$regional->id.' ';
-            $this->assertSame('EXP-'.$regional->id, $libroConsolidado->getSheetByName($prefijo.'INVENTARIO')->getCell('C10')->getValue());
-            $this->assertSame(1, $libroConsolidado->getSheetByName($prefijo.'BALANCE')->getCell('C11')->getValue());
-            $this->assertContains('K24:Q24', $libroConsolidado->getSheetByName($prefijo.'TIT.RECIB Y ENTREG')->getMergeCells());
-            $this->assertSame('NUMERO', $libroConsolidado->getSheetByName($prefijo.'LIBRO DIARIO')->getCell('C4')->getValue());
-        }
+        $this->assertSame($libro->getSheetNames(), $libroConsolidado->getSheetNames());
         $hoja = $libroConsolidado->getSheetByName('INVENTARIO');
-        $this->assertSame('REGIONAL DE: ATLÁNTIDA', $hoja->getCell('C5')->getValue());
-        $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
-        $this->assertSame('REGIONAL DE: COLÓN', $hoja->getCell('C20')->getValue());
-        $this->assertSame('EXP-'.$otra->id, $hoja->getCell('C25')->getValue());
-        $this->assertSame('Fecha de alta', $hoja->getCell('AA24')->getValue());
-        $this->assertSame('dd/mm/yyyy', $hoja->getStyle('AA25')->getNumberFormat()->getFormatCode());
+        $inventario = array_column($hoja->toArray(), 2);
+        $primera = array_search('REGIONAL DE: ATLÁNTIDA', $inventario, true);
+        $segunda = array_search('REGIONAL DE: COLÓN', $inventario, true);
+        $this->assertIsInt($primera);
+        $this->assertIsInt($segunda);
+        $this->assertGreaterThan($primera + 5, $segunda);
+        $this->assertSame('EXP-'.$sede->id, $inventario[$primera + 5]);
+        $this->assertSame('EXP-'.$otra->id, $inventario[$segunda + 5]);
+        $this->assertSame('Fecha de alta', $hoja->getCell('AA'.($segunda + 5))->getValue());
+        $this->assertSame('dd/mm/yyyy', $hoja->getStyle('AA'.($segunda + 6))->getNumberFormat()->getFormatCode());
+
+        foreach (['BALANCE', 'LIBRO DIARIO', 'TIT.RECIB Y ENTREG'] as $nombre) {
+            $reporte = $libroConsolidado->getSheetByName($nombre);
+            $titulos = array_column($reporte->toArray(), 0);
+            $primera = array_search('REGIONAL DE: ATLÁNTIDA', $titulos, true);
+            $segunda = array_search('REGIONAL DE: COLÓN', $titulos, true);
+            $this->assertIsInt($primera);
+            $this->assertIsInt($segunda);
+            $this->assertGreaterThan($primera, $segunda);
+        }
     }
 }

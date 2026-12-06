@@ -20,7 +20,7 @@ class LibroInventarioIna implements WithMultipleSheets
         private readonly string $regional,
         private readonly string $corte,
         private readonly array $fechas,
-        private readonly ?string $prefijo = null,
+        private readonly bool $consolidado = false,
     ) {}
 
     public function sheets(): array
@@ -63,7 +63,7 @@ class LibroInventarioIna implements WithMultipleSheets
             }),
             'TIT PAGADOS NO ENTREG' => $porEstado->get(Titulo::ESTADO_PAGADO_NO_ENTREGADO, collect())
                 ->map(fn (Titulo $titulo) => array_slice($this->inventario->map($titulo), 0, 26)),
-            'LIBRO DIARIO' => $this->prefijo === null ? $this->libroDiario() : iterator_to_array($this->libroDiario()),
+            'LIBRO DIARIO' => $this->consolidado ? iterator_to_array($this->libroDiario()) : $this->libroDiario(),
             'EMPRESAS AL DIA CON LOS PAGOS' => $empresas->filter(fn (Titulo $titulo) => $alDia->has($titulo->beneficiario_id) && $titulo->ordenIngresoVigente)
                 ->values()->map(function (Titulo $titulo, int $i) {
                     $orden = $titulo->ordenIngresoVigente;
@@ -105,9 +105,17 @@ class LibroInventarioIna implements WithMultipleSheets
 
         $estilos = json_decode(file_get_contents(resource_path('inventario-ina-estilos.json')), true, flags: JSON_THROW_ON_ERROR);
 
+        if ($this->consolidado) {
+            $estructura['INVENTARIO']['anchos']['AA'] = 17;
+            $estructura['INVENTARIO']['cabeceras']['AA9'] = ['Fecha de alta'];
+            $datos['INVENTARIO'] = $titulos->map(fn (Titulo $titulo, int $i) => [
+                ...array_slice($filas[$i], 0, 26), $this->fecha($titulo->created_at?->copy()->startOfDay()),
+            ]);
+        }
+
         return collect($estructura)->map(fn ($hoja, $nombre) => new HojaInventarioIna(
             $nombre, $hoja, $datos[$nombre] ?? [], $encabezados[$nombre] ?? [], $estilos,
-            tituloPestania: $this->prefijo === null ? null : mb_substr($this->prefijo.' '.$nombre, 0, 31),
+            consolidado: $this->consolidado && $nombre === 'INVENTARIO',
         ))->values()->all();
     }
 

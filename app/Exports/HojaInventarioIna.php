@@ -17,80 +17,77 @@ class HojaInventarioIna implements WithEvents, WithTitle
         private readonly iterable $filas,
         private readonly array $encabezados,
         private readonly array $estilos,
-        private readonly ?iterable $regionales = null,
-        private readonly ?string $tituloPestania = null,
+        private readonly bool $consolidado = false,
     ) {}
 
     public function title(): string
     {
-        return $this->tituloPestania ?? $this->nombre;
+        return $this->nombre;
     }
 
     public function registerEvents(): array
     {
         return [AfterSheet::class => function (AfterSheet $event): void {
-            $hoja = $event->sheet->getDelegate();
-            foreach ($this->estructura['anchos'] as $columna => $ancho) {
-                $hoja->getColumnDimension($columna)->setWidth($ancho);
-            }
-
-            foreach ($this->estructura['cabeceras'] as $celda => [$valor]) {
-                $this->escribir($hoja, $celda, $valor);
-            }
-            foreach ($this->encabezados as $celda => $valor) {
-                $this->escribir($hoja, $celda, $valor);
-            }
-            foreach ($this->estructura['alto'] as $fila => $alto) {
-                $hoja->getRowDimension($fila)->setRowHeight($alto);
-                $this->estilo($hoja, $fila, $fila, $fila);
-            }
-            if ($this->estructura['pestania']) {
-                $hoja->getTabColor()->setRGB($this->estructura['pestania']);
-            }
-
-            if ($this->regionales !== null) {
-                $this->formatearConsolidado($hoja);
-
-                return;
-            }
-
-            if (in_array($this->nombre, ['INVENTARIO', 'RESUMEN'], true)) {
-                $this->formatearInventario($hoja, $this->filas, $this->estructura['inicio'] - 2);
-
-                return;
-            }
-
-            $inicio = $this->estructura['inicio'];
-            $ultima = $inicio - 1;
-            $filasBalance = [];
-            foreach ($this->filas as $indice => $fila) {
-                $numero = $inicio + $indice;
-                foreach ($fila as $columna => $valor) {
-                    if ($valor !== null) {
-                        $this->escribir($hoja, [$columna + 1, $numero], $valor);
-                    }
-                }
-                $ultima = max($ultima, $numero);
-                if ($this->nombre === 'BALANCE') {
-                    $filasBalance[$numero] = $fila[1] ?? null;
-                }
-            }
-
-            if ($ultima >= $inicio) {
-                $this->estilo($hoja, 'datos', $inicio, $ultima);
-                foreach ($this->estructura['alto'] as $fila => $alto) {
-                    if ($fila >= $inicio && $fila <= $ultima) {
-                        $this->estilo($hoja, $fila, $fila, $fila);
-                    }
-                }
-            }
-
-            $this->pulirTabla($hoja, $inicio, $ultima, $filasBalance);
-
-            if ($this->nombre === 'Hoja1') {
-                $hoja->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
-            }
+            $this->renderizar($event->sheet->getDelegate());
         }];
+    }
+
+    public function renderizar(Worksheet $hoja): void
+    {
+        foreach ($this->estructura['anchos'] as $columna => $ancho) {
+            $hoja->getColumnDimension($columna)->setWidth($ancho);
+        }
+
+        foreach ($this->estructura['cabeceras'] as $celda => [$valor]) {
+            $this->escribir($hoja, $celda, $valor);
+        }
+        foreach ($this->encabezados as $celda => $valor) {
+            $this->escribir($hoja, $celda, $valor);
+        }
+        foreach ($this->estructura['alto'] as $fila => $alto) {
+            $hoja->getRowDimension($fila)->setRowHeight($alto);
+            $this->estilo($hoja, $fila, $fila, $fila);
+        }
+        if ($this->estructura['pestania']) {
+            $hoja->getTabColor()->setRGB($this->estructura['pestania']);
+        }
+
+        if (in_array($this->nombre, ['INVENTARIO', 'RESUMEN'], true)) {
+            $this->formatearInventario($hoja, $this->filas, $this->estructura['inicio'] - 2);
+
+            return;
+        }
+
+        $inicio = $this->estructura['inicio'];
+        $ultima = $inicio - 1;
+        $filasBalance = [];
+        foreach ($this->filas as $indice => $fila) {
+            $numero = $inicio + $indice;
+            foreach ($fila as $columna => $valor) {
+                if ($valor !== null) {
+                    $this->escribir($hoja, [$columna + 1, $numero], $valor);
+                }
+            }
+            $ultima = max($ultima, $numero);
+            if ($this->nombre === 'BALANCE') {
+                $filasBalance[$numero] = $fila[1] ?? null;
+            }
+        }
+
+        if ($ultima >= $inicio) {
+            $this->estilo($hoja, 'datos', $inicio, $ultima);
+            foreach ($this->estructura['alto'] as $fila => $alto) {
+                if ($fila >= $inicio && $fila <= $ultima) {
+                    $this->estilo($hoja, $fila, $fila, $fila);
+                }
+            }
+        }
+
+        $this->pulirTabla($hoja, $inicio, $ultima, $filasBalance);
+
+        if ($this->nombre === 'Hoja1') {
+            $hoja->setSheetState(Worksheet::SHEETSTATE_HIDDEN);
+        }
     }
 
     private function pulirTabla(Worksheet $hoja, int $inicio, int $ultima, array $filasBalance): void
@@ -185,32 +182,6 @@ class HojaInventarioIna implements WithEvents, WithTitle
     }
 
 
-    private function formatearConsolidado(Worksheet $hoja): void
-    {
-        $base = 0;
-        foreach ($this->regionales as $regional) {
-            foreach ($this->estructura['alto'] as $fila => $alto) {
-                $hoja->getRowDimension($base + $fila)->setRowHeight($alto);
-                $this->estilo($hoja, $fila, $base + $fila, $base + $fila);
-            }
-
-            foreach ([...array_map(fn ($celda) => $celda[0], $this->estructura['cabeceras']), ...$regional['encabezados']] as $celda => $valor) {
-                preg_match('/^([A-Z]+)(\d+)$/', $celda, $partes);
-                $this->escribir($hoja, $partes[1].($base + (int) $partes[2]), $valor);
-            }
-
-            foreach ([1, 3, 4, 5, 6] as $fila) {
-                $numero = $base + $fila;
-                $inicio = $fila === 6 ? 'B' : 'C';
-                $hoja->mergeCells("{$inicio}{$numero}:L{$numero}");
-                $hoja->getStyle("{$inicio}{$numero}")->getAlignment()
-                    ->setHorizontal($fila === 6 ? 'left' : 'center')->setVertical('center');
-            }
-
-            $base = $this->formatearInventario($hoja, $regional['filas'], $base + 8) - 1;
-        }
-    }
-
     private function formatearInventario(Worksheet $hoja, iterable $filas, int $fila): int
     {
         foreach (collect($filas)->groupBy(fn (array $datos) => $datos[4])->sortKeys() as $municipio) {
@@ -241,7 +212,7 @@ class HojaInventarioIna implements WithEvents, WithTitle
             }
             $this->estilo($hoja, 'datos', $primera, $total - 1);
             $this->estilo($hoja, 'subtotal', $total, $total);
-            if ($this->regionales !== null) {
+            if ($this->consolidado) {
                 $hoja->getStyle("AA{$primera}:AA".($total - 1))->getNumberFormat()->setFormatCode('dd/mm/yyyy');
                 $hoja->getStyle('AA'.$segunda)->getFont()->setBold(true);
             }
