@@ -47,12 +47,14 @@ class ImportacionInventarioService
         $vistos = [];
         $avisos = [];
         $leidas = 0;
+        $omitidasEmpresas = 0;
         $subtotales = 0;
         $encabezados = 0;
 
         for ($i = $inicio; $i < count($hoja); $i++) {
             $fila = $hoja[$i];
-            $nFila = $i + 1;
+            $filaEmpresa = $fila['fila_empresa'] ?? null;
+            $nFila = $filaEmpresa ?? $i + 1;
 
             $nombre = $this->texto($fila[$columnas['nombre']] ?? null);
             $expediente = $this->texto($fila[$columnas['expediente']] ?? null);
@@ -73,7 +75,10 @@ class ImportacionInventarioService
             }
 
             $leidas++;
-            [$datos, $fallas, $avisosFila] = $this->leerFila($fila, $columnas, $prueba);
+            [$datos, $fallas, $avisosFila] = $this->leerFila($fila, $columnas, $prueba || $filaEmpresa !== null);
+            if ($filaEmpresa !== null) {
+                $avisosFila = array_map(fn (string $aviso) => str_replace(' en la carga de prueba.', ' porque la fecha del Excel es inválida.', $aviso), $avisosFila);
+            }
 
             if ($expediente !== null) {
                 $k = $this->clave($expediente);
@@ -97,6 +102,15 @@ class ImportacionInventarioService
                 }
             }
 
+            if ($filaEmpresa !== null && $fallas) {
+                $omitidasEmpresas++;
+                $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => [
+                    'Fila de Invent EACP omitida: '.implode(' · ', $fallas),
+                ]];
+
+                continue;
+            }
+
             if ($avisosFila) {
                 $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => $avisosFila];
             }
@@ -109,6 +123,7 @@ class ImportacionInventarioService
 
             if ($esLibro) {
                 $datos['complementos'] = $metadatos[$this->clave($expediente)] ?? [];
+                $datos['es_empresa'] = $datos['es_empresa'] || ! empty($datos['complementos']['empresa']);
             }
             $datos['fila'] = $nFila;
             $validas[] = $datos;
@@ -116,6 +131,7 @@ class ImportacionInventarioService
 
         $resultado = $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja, $encabezados);
         $resultado['resumen']['para_actualizar'] = count($actualizaciones);
+        $resultado['resumen']['empresas_omitidas'] = $omitidasEmpresas;
         $resultado['puede_confirmar'] = ($prueba || $errores === []) && ($validas !== [] || $actualizaciones !== []);
 
         return [
@@ -216,6 +232,53 @@ class ImportacionInventarioService
         foreach ($hoja as $fila) {
             $expedientes[$this->clave($this->texto($fila[2] ?? null))] = true;
         }
+        $columnasEmpresa = [
+            'area_has' => 12, 'fecha_emision' => 13, 'valor_tierra' => 16, 'gastos_admon' => 17,
+            'fecha_incoado' => 29, 'observaciones' => 25,
+        ];
+        $ingresoEmpresa = null;
+        foreach (array_slice($complementos['empresas'] ?? [], 8, null, true) as $indice => $fila) {
+            foreach ($fila as $columna => $celda) {
+                if (in_array($this->clave($this->texto($celda)), ['RECIBIDO', 'RECIBIDO REGIONAL', 'FECHA DE INGRESO'], true)
+                    && $this->clave($this->texto($fila[8] ?? null)) === 'INCOADO') {
+                    $columnasEmpresa = ['fecha_incoado' => 8, 'fecha_emision' => 12];
+                    $ingresoEmpresa = $columna;
+                    continue 2;
+                }
+            }
+            $nombre = $this->texto($fila[2] ?? null);
+            $codigo = $this->texto($fila[4] ?? null);
+            $municipio = $this->texto($fila[5] ?? null);
+            if ($nombre === null || $codigo === null || $municipio === null
+                || $this->esSubtotal($nombre) || $this->esSubtotal($codigo)
+                || in_array($this->clave($codigo), ['EXPEDIENTE', 'NO.', 'NO'], true)) {
+                continue;
+            }
+
+            $expediente = $this->clave($codigo);
+            $metadatos[$expediente]['empresa'] = true;
+            if ($ingresoEmpresa !== null) {
+                $fallas = [];
+                $fecha = $this->fecha($fila[$ingresoEmpresa] ?? null, 'Fecha de ingreso', $fallas);
+                if ($fecha !== null) {
+                    $metadatos[$expediente]['entrada'] ??= $fecha;
+                }
+            }
+            if (isset($expedientes[$expediente])) {
+                continue;
+            }
+
+            $normalizada = array_fill(0, 26, null);
+            foreach (['nombre' => 2, 'identidad' => 3, 'expediente' => 4, 'municipio' => 5, 'aldea' => 6]
+                + $columnasEmpresa as $campo => $columna) {
+                $normalizada[$indices[$campo]] = $fila[$columna] ?? null;
+            }
+            $normalizada['fila_empresa'] = $indice + 1;
+            $hoja[] = $normalizada;
+            $expedientes[$expediente] = true;
+        }
+
+
         foreach ($complementos['gratuitos'] ?? [] as $expediente) {
             $metadatos[$this->clave($this->texto($expediente))]['gratuito'] = true;
         }
@@ -267,6 +330,9 @@ class ImportacionInventarioService
     private function aplicarComplementos(Titulo $titulo, array $datos): void
     {
         $titulo->importado_inventario = true;
+        if (! empty($datos['empresa']) && $titulo->beneficiario?->tipo === 'persona') {
+            $titulo->beneficiario->update(['tipo' => 'empresa_campesina']);
+        }
         if (! empty($datos['tegus']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
             $titulo->estado = Titulo::ESTADO_EN_IP;
         } elseif (! empty($datos['entregado']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
@@ -277,14 +343,14 @@ class ImportacionInventarioService
         }
         $titulo->save();
 
-        foreach ([MovimientoInventario::ENTRADA => 'Títulos Nuevos', MovimientoInventario::ENTREGA => 'Tit Entregados'] as $tipo => $hoja) {
+        foreach ([MovimientoInventario::ENTRADA, MovimientoInventario::ENTREGA] as $tipo) {
             if (! isset($datos[$tipo]) || ($tipo === MovimientoInventario::ENTREGA && $titulo->estado !== Titulo::ESTADO_ENTREGADO)) {
                 continue;
             }
             MovimientoInventario::firstOrCreate(['titulo_id' => $titulo->id, 'tipo' => $tipo], [
                 'fecha' => $datos[$tipo], 'lugar' => $titulo->municipio?->nombre ?? 'Regional',
                 'responsable' => auth()->user()?->name ?? 'Importación Excel',
-                'observaciones' => 'Fecha registrada en la hoja '.$hoja,
+                'observaciones' => 'Fecha registrada en el libro de inventario del INA',
             ]);
         }
     }

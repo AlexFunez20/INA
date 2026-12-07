@@ -96,6 +96,7 @@ class LectorExcel
 
             return [
                 'tegus' => $leer('TITULOS EN TEGUS'),
+                'empresas' => $leer('INVENT EACP'),
                 'nuevos' => $leer('TITULOS NUEVOS'),
                 'entregados' => $leer('TIT ENTREGADOS'),
                 'gratuitos' => $gratuitos,

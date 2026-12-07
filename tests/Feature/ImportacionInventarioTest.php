@@ -79,6 +79,42 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Análisis de las filas ---------- */
 
+    public function test_invent_eacp_importa_empresas_y_su_fecha_de_recepcion_sin_duplicados(): void
+    {
+        $principal = $this->hoja($this->titulo(['expediente' => 'EACP-EXISTENTE']));
+        $servicio = $this->servicio();
+        $servicio->importar($servicio->analizar($principal)['filas']);
+
+        $encabezado = array_fill(0, 14, null);
+        $encabezado[8] = 'INCOADO';
+        $encabezado[13] = 'RECIBIDO REGIONAL';
+        $empresa = function (string $expediente): array {
+            $fila = array_fill(0, 14, null);
+            $fila[2] = 'Cooperativa de prueba';
+            $fila[4] = $expediente;
+            $fila[5] = 'La Ceiba';
+            $fila[8] = '01/02/2026';
+            $fila[12] = '02/02/2026';
+            $fila[13] = '03/02/2026';
+
+            return $fila;
+        };
+
+        $extras = ['empresas' => [...array_fill(0, 8, []), $encabezado, $empresa('EACP-EXISTENTE'), $empresa('EACP-NUEVO')]];
+        foreach (range(1, 2) as $intento) {
+            $analisis = $servicio->analizar($principal, 'INVENTARIO', false, $extras);
+            $this->assertTrue($analisis['resultado']['puede_confirmar']);
+            $servicio->importar($analisis['filas']);
+        }
+        $this->assertDatabaseCount('titulos', 2);
+        $this->assertDatabaseCount('movimientos_inventario', 2);
+        $this->assertSame(2, Titulo::whereHas('beneficiario', fn ($q) => $q->where('tipo', 'empresa_campesina'))->count());
+        $this->getJson('/api/v1/inventario/resumen-mensual?anio=2026')->assertOk()
+            ->assertJsonPath('data.grupos.0.beneficiario', 'empresa_campesina')
+            ->assertJsonPath('data.grupos.0.mes', '02')->assertJsonPath('data.grupos.0.cantidad', 2);
+    }
+
+
     public function test_reimportar_complementa_titulos_sin_inventar_fechas_de_envio_o_entrega(): void
     {
         $hoja = $this->hoja($this->titulo(['expediente' => 'TEG-1']), $this->titulo(['expediente' => 'ENT-1']));
