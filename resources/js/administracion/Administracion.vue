@@ -18,6 +18,8 @@ const adminPassword = ref('');
 const editingProfile = ref(false);
 const form = reactive({ nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true, password: '', password_confirmation: '' });
 const regionalMode = computed(() => props.modulo === 'regionales');
+const faltaReemplazo = computed(() => cuentaBaja.value?.rol === 'administrador_general'
+    && !usuarios.value.some(usuario => usuario.id !== cuentaBaja.value.id && usuario.rol === 'administrador_general' && usuario.activo));
 
 async function api(path, method = 'GET', data = null) {
     const response = await fetch('/api/v1/administracion/' + path, {
@@ -99,8 +101,12 @@ async function darDeBaja() {
         try {
             const cuenta = cuentaBaja.value;
             const ruta = cuenta ? 'usuarios/' + cuenta.id + '/baja' : 'usuarios/baja-masiva';
-            const { cantidad } = await api(ruta, 'POST', { password: adminPassword.value });
+            const { cantidad, sesion_finalizada } = await api(ruta, 'POST', { password: adminPassword.value });
             bajaDialog.value.close();
+            if (sesion_finalizada) {
+                window.location.assign('/admin/login');
+                return;
+            }
             message.value = cuenta ? cuenta.name + ': cuenta dada de baja.' : 'Cuentas regionales dadas de baja: ' + cantidad + '.';
             await refresh();
         } finally {
@@ -134,11 +140,12 @@ onMounted(async () => {
                 <p v-if="cuentaBaja"><strong>{{ cuentaBaja.name }}</strong> · {{ cuentaBaja.email }}. Esta cuenta perderá el acceso. Sus expedientes e historial seguirán disponibles.</p>
                 <p v-else>Las cuentas regionales perderán el acceso. Sus expedientes y su historial seguirán disponibles. Las cuentas de administración general conservarán su acceso.</p>
                 <p v-if="error" class="ina-error" role="alert">{{ error }}</p>
-                <label>Contraseña de administrador
+                <p v-if="faltaReemplazo" class="ina-error" role="alert">Antes de dar de baja esta cuenta, creá y habilitá otra cuenta de administrador general desde Nuevo usuario.</p>
+                <label v-else>Contraseña de administrador
                     <input v-model="adminPassword" type="password" autocomplete="current-password" required>
                 </label>
                 <div class="ina-actions">
-                    <button class="ina-danger" type="submit" :disabled="busy">{{ cuentaBaja ? 'Confirmar baja' : 'Confirmar baja masiva' }}</button>
+                    <button class="ina-danger" type="submit" :disabled="busy || faltaReemplazo">{{ cuentaBaja ? 'Confirmar baja' : 'Confirmar baja masiva' }}</button>
                     <button type="button" :disabled="busy" @click="bajaDialog.close()">Cancelar</button>
                 </div>
             </form>
@@ -158,9 +165,9 @@ onMounted(async () => {
                         <label>Nombre<input v-model.trim="form.name" required></label>
                         <label>Correo<input v-model.trim="form.email" type="email" required></label>
                         <label>Teléfono<input v-model.trim="form.telefono" type="tel" maxlength="30"></label>
-                        <label>Regional<select v-model="form.regional_id" :required="!editingProfile"><option value="">{{ editingProfile ? 'Sin regional asignada' : 'Seleccioná una regional' }}</option><option v-for="item in regionales" :key="item.id" :value="item.id">{{ item.nombre }}</option></select></label>
+                        <label v-if="form.rol !== 'administrador_general' || editingProfile">Regional<select v-model="form.regional_id" :required="!editingProfile"><option value="">{{ editingProfile ? 'Sin regional asignada' : 'Seleccioná una regional' }}</option><option v-for="item in regionales" :key="item.id" :value="item.id">{{ item.nombre }}</option></select></label>
                         <template v-if="!editingProfile">
-                            <label>Rol<select v-model="form.rol"><option value="operador_regional">Operador regional</option><option value="administrador_regional">Administrador regional</option></select></label>
+                            <label>Rol<select v-model="form.rol"><option value="operador_regional">Operador regional</option><option value="administrador_regional">Administrador regional</option><option v-if="!editing" value="administrador_general">Administrador general</option></select></label>
                             <label>Estado<select v-model="form.activo"><option :value="true">Habilitado</option><option :value="false">Deshabilitado</option></select></label>
                         </template>
                     </template>
@@ -186,8 +193,8 @@ onMounted(async () => {
                     <td><div class="ina-actions">
                         <button v-if="item.editable" type="button" :disabled="busy" @click="openForm(item)">Editar</button>
                         <button v-if="item.rol !== 'administrador_general'" type="button" :disabled="busy" @click="openForm(item, true)">Restablecer contraseña</button>
-                        <button v-if="item.rol !== 'administrador_general'" type="button" class="ina-danger-outline" :disabled="busy" @click="abrirBaja(item)">Dar de baja</button>
-                        <span v-else>Administrador general</span>
+                        <button type="button" class="ina-danger-outline" :disabled="busy" @click="abrirBaja(item)">Dar de baja</button>
+                        <span v-if="item.rol === 'administrador_general'">Administrador general</span>
                     </div></td>
                 </tr></tbody>
             </table>

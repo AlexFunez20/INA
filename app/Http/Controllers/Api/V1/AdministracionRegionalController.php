@@ -84,7 +84,7 @@ class AdministracionRegionalController extends Controller
             'id', 'name', 'email', 'telefono', 'regional_id', 'rol', 'activo',
         ])->map(fn (User $usuario) => $usuario->toArray() + [
             'editar_perfil' => $usuario->esAdministradorGeneral() && $request->user()->is($usuario),
-            'editable' => ! $usuario->esAdministradorGeneral() || $request->user()->is($usuario) || $request->user()->email === User::CORREO_ADMINISTRATIVO,
+            'editable' => ! $usuario->esAdministradorGeneral() || $request->user()->is($usuario),
         ]);
 
         return $this->success($usuarios);
@@ -100,10 +100,20 @@ class AdministracionRegionalController extends Controller
             ]);
         }
 
-        $cantidad = DB::transaction(function () use ($usuarioId): int {
+        $cantidad = DB::transaction(function () use ($usuarioId, $request): int {
             $cantidad = 0;
             $consulta = User::whereIn('rol', ['operador_regional', 'administrador_regional']);
             if ($usuarioId !== null) {
+                $administradores = User::where('rol', 'administrador_general')->orderBy('id')->lockForUpdate()->get();
+                abort_unless($administradores->contains(fn (User $usuario) => $usuario->activo && $usuario->is($request->user())), 403);
+                if ($administradores->contains('id', $usuarioId)) {
+                    if (! $administradores->contains(fn (User $usuario) => $usuario->id !== $usuarioId && $usuario->activo)) {
+                        throw \Illuminate\Validation\ValidationException::withMessages([
+                            'usuario' => 'Antes de dar de baja esta cuenta, creá y habilitá otra cuenta de administrador general.',
+                        ]);
+                    }
+                    $consulta = User::query();
+                }
                 $consulta->whereKey($usuarioId);
             }
 
@@ -119,12 +129,12 @@ class AdministracionRegionalController extends Controller
                     $cantidad++;
                 }
             });
-            abort_if($usuarioId !== null && $cantidad === 0, 404, 'La cuenta regional no está disponible.');
+            abort_if($usuarioId !== null && $cantidad === 0, 404, 'La cuenta no está disponible.');
 
             return $cantidad;
         });
 
-        return $this->success(['cantidad' => $cantidad]);
+        return $this->success(['cantidad' => $cantidad, 'sesion_finalizada' => $usuarioId === $request->user()->id]);
     }
 
 
@@ -134,7 +144,7 @@ class AdministracionRegionalController extends Controller
         $datos += $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
 
         $usuario = new User($datos);
-        $usuario->forceFill(['debe_cambiar_password' => true])->save();
+        $usuario->forceFill(['debe_cambiar_password' => ! $usuario->esAdministradorGeneral()])->save();
 
         return $this->success($usuario, 'Usuario creado.', 201);
     }
@@ -155,6 +165,7 @@ class AdministracionRegionalController extends Controller
         }
 
         $this->autorizarEdicion($request, $usuario);
+        abort_if($usuario->esAdministradorGeneral(), 403);
         $datos = $this->validarUsuario($request, $usuario);
 
         DB::transaction(function () use ($usuario, $datos): void {
@@ -189,9 +200,14 @@ class AdministracionRegionalController extends Controller
 
     private function validarUsuario(Request $request, ?User $usuario = null): array
     {
+        $roles = ['operador_regional', 'administrador_regional'];
+        if ($usuario === null) {
+            $roles[] = 'administrador_general';
+        }
+
         return $request->validate($this->reglasPerfil($usuario) + [
-            'regional_id' => ['required', 'integer', 'exists:regionales,id'],
-            'rol' => ['required', Rule::in(['operador_regional', 'administrador_regional'])],
+            'regional_id' => ['exclude_if:rol,administrador_general', 'required', 'integer', 'exists:regionales,id'],
+            'rol' => ['required', Rule::in($roles)],
             'activo' => ['required', 'boolean'],
         ]);
     }

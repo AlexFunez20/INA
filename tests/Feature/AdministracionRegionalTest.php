@@ -18,6 +18,28 @@ class AdministracionRegionalTest extends TestCase
 
     protected bool $autenticado = false;
 
+    public function test_solo_puede_dar_de_baja_al_administrador_si_hay_reemplazo_activo(): void
+    {
+        $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);
+        $this->actingAs($admin, 'web');
+        $ruta = '/api/v1/administracion/usuarios';
+        $this->postJson($ruta.'/'.$admin->id.'/baja', ['password' => 'ClaveDePrueba123'])
+            ->assertUnprocessable()->assertJsonValidationErrors('usuario');
+        $this->assertNotSoftDeleted($admin);
+        $id = $this->postJson($ruta, [
+            'name' => 'Administración de reemplazo', 'email' => 'reemplazo@example.org',
+            'rol' => 'administrador_general', 'activo' => true,
+            'password' => 'ClaveNuevaDePrueba', 'password_confirmation' => 'ClaveNuevaDePrueba',
+        ])->assertCreated()->json('data.id');
+        $reemplazo = User::findOrFail($id);
+        $this->assertTrue($reemplazo->esAdministradorGeneral());
+        $this->postJson($ruta.'/'.$admin->id.'/baja', ['password' => 'ClaveDePrueba123'])
+            ->assertOk()->assertJsonPath('data.sesion_finalizada', true);
+        $this->assertSoftDeleted($admin);
+        $this->assertNotSoftDeleted($reemplazo);
+    }
+
+
     public function test_baja_individual_solo_afecta_la_cuenta_elegida(): void
     {
         $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);
@@ -30,7 +52,7 @@ class AdministracionRegionalTest extends TestCase
         $ruta = '/api/v1/administracion/usuarios/';
         $this->postJson($ruta.$elegido->id.'/baja', ['password' => 'incorrecta'])->assertUnprocessable();
         $this->assertNotSoftDeleted($elegido);
-        $this->postJson($ruta.$admin->id.'/baja', ['password' => 'ClaveDePrueba123'])->assertNotFound();
+        $this->postJson($ruta.$admin->id.'/baja', ['password' => 'ClaveDePrueba123'])->assertUnprocessable();
         $this->postJson($ruta.$elegido->id.'/baja', ['password' => 'ClaveDePrueba123'])
             ->assertOk()->assertJsonPath('data.cantidad', 1);
         $this->assertSoftDeleted($elegido);

@@ -23,7 +23,7 @@ class AdministradoraSeeder extends Seeder
             return;
         }
 
-        User::firstOrCreate(['email' => $email], [
+        User::withTrashed()->firstOrCreate(['email' => $email], [
             'name' => env('ADMIN_NOMBRE', 'Administración INA'),
             'password' => $password ?: 'Cambiar.2026',
             'rol' => 'administrador_general',
