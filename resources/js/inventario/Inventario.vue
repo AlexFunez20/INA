@@ -4,8 +4,7 @@ import Balance from './Balance.vue';
 import ResumenMensual from './ResumenMensual.vue';
 import './inventario.css';
 
-const props = defineProps({ preview: Boolean, consultaRegional: Object, consultaSeccion: String, consultaCsrf: String });
-const emit = defineEmits(['volver-inventario']);
+const props = defineProps({ preview: Boolean, consultaRegional: Object, consultaSeccion: String });
 const demo = [
     { id: 148, expediente: 'INA-2026-0148', beneficiario: { nombre: 'María López' }, municipio: { nombre: 'Arizona' }, estado: 'en_existencia' },
     { id: 147, expediente: 'INA-2026-0147', beneficiario: { nombre: 'Carlos Montoya' }, municipio: { nombre: 'Tela' }, estado: 'en_ip' },
@@ -95,7 +94,7 @@ const cambioPassword = reactive({ password_actual: '', password: '', password_co
 const importFile = ref(null);
 const importReview = ref(null);
 const importMessage = ref('');
-const canImport = computed(() => Boolean(session.value?.regional_id && (props.consultaRegional ? props.consultaCsrf : session.value?.rol !== 'operador_regional')));
+const canImport = computed(() => Boolean(session.value?.regional_id && !props.consultaRegional));
 const titleForm = reactive({
     numero: '',
     expediente: '', beneficiario_id: '', municipio_id: '', tipo_titulo_id: '',
@@ -190,7 +189,6 @@ async function api(path, options = {}) {
     if (options.body && !(options.body instanceof FormData)) headers['Content-Type'] = 'application/json';
     const consulta = props.consultaRegional;
     if (consulta) headers['X-Regional-Id'] = String(consulta.id);
-    if (consulta && props.consultaCsrf) headers['X-CSRF-TOKEN'] = props.consultaCsrf;
     const base = consulta ? '/api/v1/administracion/consulta/' : '/api/v1/';
     const response = await fetch(base + path, { ...options, headers, credentials: consulta ? 'same-origin' : 'omit' });
     if (!response.ok) {
@@ -810,7 +808,7 @@ watch(busy, loading => {
                     <label>Archivo Excel (.xls o .xlsx)<input type="file" accept=".xls,.xlsx" :disabled="busy || preview" @change="selectImportFile"></label>
                     <div class="form-actions">
                         <button class="primary" :disabled="busy || !importFile || preview">Revisar archivo</button>
-                        <button type="button" class="link" :disabled="busy" @click="consultaRegional ? emit('volver-inventario') : choose('panel')">Volver al inventario</button>
+                        <button type="button" class="link" :disabled="busy" @click="choose('panel')">Volver al inventario</button>
                     </div>
                 </form>
                 <p v-if="importMessage" role="status">{{ importMessage }}</p>

@@ -2,7 +2,6 @@
 import { computed, onMounted, ref } from 'vue';
 import Inventario from '../inventario/Inventario.vue';
 
-const props = defineProps({ csrf: String });
 const regionales = ref([]);
 const regionalId = ref('');
 const rows = ref([]);
@@ -139,7 +138,6 @@ onMounted(async () => {
             <label v-if="vista === 'regional'">Regional
                 <select v-model="regionalId" :disabled="busy" @change="seleccionarHoja(seccion)"><option value="">Seleccioná una regional</option><option v-for="regional in regionales" :key="regional.id" :value="String(regional.id)">{{ regional.nombre }}</option></select>
             </label>
-            <button v-if="vista === 'regional'" type="button" class="inventory-import" :disabled="busy || !regionalId" @click="seleccionarHoja('importar')">Importar Excel</button>
             <button v-if="vista === 'regional'" class="inventory-download" :disabled="busy || !regionalId" @click="descargarRegional">Descargar Excel</button>
             <a v-else class="inventory-download" :href="enlaceExcel">Descargar Excel consolidado</a>
         </div>
@@ -181,7 +179,7 @@ onMounted(async () => {
                 <button type="button" :disabled="busy || pagination.current_page >= pagination.last_page" @click="load(pagination.current_page + 1)">Siguiente</button>
             </div>
         </section>
-        <Inventario v-else-if="regionalSeleccionada" :consulta-csrf="props.csrf" @volver-inventario="seleccionarHoja('inventario')" :key="regionalId + ':' + seccion" :consulta-regional="regionalSeleccionada" :consulta-seccion="seccion" />
+        <Inventario v-else-if="regionalSeleccionada" :key="regionalId + ':' + seccion" :consulta-regional="regionalSeleccionada" :consulta-seccion="seccion" />
         <nav v-if="vista === 'regional'" class="sheet-tabs" aria-label="Hojas del inventario">
             <button v-for="[key, label] in hojas" :key="key" type="button" :aria-current="seccion === key ? 'page' : undefined" :disabled="busy" @click="seleccionarHoja(key)">{{ label }}</button>
         </nav>
@@ -244,8 +242,6 @@ onMounted(async () => {
     color: white;
 }
 .inventory-download { margin-inline-start: auto; }
-.inventory-import { margin-inline-start: auto; padding: .45rem .7rem; border: 1px solid var(--sheet-border); border-radius: .35rem; color: var(--sheet-link); font-size: .82rem; font-weight: 650; }
-.inventory-import + .inventory-download { margin-inline-start: 0; }
 label { display: grid; gap: .35rem; font-size: .82rem; font-weight: 650; }
 input, select, .inventory-pagination button {
     padding: .4rem .6rem;
