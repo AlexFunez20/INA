@@ -900,13 +900,13 @@ watch(busy, loading => {
                     <small>{{ label }}</small><strong>{{ value ?? '—' }}</strong>
                 </div>
             </div>
-            <section v-if="titleView" class="card" :class="{ 'monthly-register': page === 'nuevos' }">
+            <section v-if="titleView" class="card" :class="page === 'panel' ? 'recent-records' : 'monthly-register'">
                 <h2>{{ page === 'panel' ? 'Expedientes recientes' : page === 'nuevos' ? 'Ingresos del mes' : sections[page] }}</h2>
                 <form v-if="page === 'panel'" class="filters panel-filters" @submit.prevent="run(load)">
-                    <label>Identidad o RTN<input v-model="filters.buscar" placeholder="Buscar por identidad o RTN"></label>
-                    <label>Nombre del beneficiario<input v-model="filters.beneficiario" placeholder="Buscar por nombre"></label>
+                    <label>Identidad o RTN<input v-model="filters.buscar" placeholder="Escribí el número"></label>
+                    <label>Beneficiario<input v-model="filters.beneficiario" placeholder="Escribí el nombre"></label>
                     <label>Municipio<select v-model="filters.municipio_id"><option value="">Todos los municipios</option><option v-for="town in municipios" :key="town.id" :value="town.id">{{ town.nombre }}</option></select></label>
-                    <label>Expediente<input v-model="filters.expediente" placeholder="Buscar por expediente"></label>
+                    <label>Expediente<input v-model="filters.expediente" placeholder="N.º de expediente"></label>
                     <label>Estado
                         <select v-model="filters.estado">
                             <option value="">Todos los estados</option>
@@ -917,9 +917,9 @@ watch(busy, loading => {
                     </label>
                     <button class="primary" :disabled="busy">Buscar</button>
                 </form>
-                <div class="table-wrap"><table>
-                    <thead><tr><th>Expediente</th><th>Beneficiario</th><th>Municipio</th><th>Estado</th><th v-if="page === 'panel'">Monto pendiente</th><th v-if="page === 'nuevos'">Fecha de ingreso</th></tr></thead>
-                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell">{{ money(item.saldo_pendiente ?? amountBeforeOrder(item)) }}<small v-if="item.saldo_pendiente == null && amountBeforeOrder(item)" class="pending-order">Sin orden emitida</small></td><td v-if="page === 'nuevos'">{{ item.fecha_ingreso || '—' }}</td></tr>
+                <div class="table-wrap" :class="{ 'recent-records-table': page === 'panel' }" tabindex="0" role="region" :aria-label="page === 'panel' ? 'Expedientes recientes' : 'Ingresos del mes'"><table>
+                    <thead><tr><th>Expediente</th><th>Beneficiario</th><th>Municipio</th><th>Estado</th><th v-if="page === 'panel'" class="pending-column">Monto pendiente</th><th v-if="page === 'nuevos'">Fecha de ingreso</th></tr></thead>
+                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell pending-column">{{ money(item.saldo_pendiente ?? amountBeforeOrder(item)) }}<small v-if="item.saldo_pendiente == null && amountBeforeOrder(item)" class="pending-order">Sin orden emitida</small></td><td v-if="page === 'nuevos'">{{ item.fecha_ingreso || '—' }}</td></tr>
                     <tr v-if="!matches.length"><td colspan="5">No hay expedientes para mostrar.</td></tr></tbody>
                 </table></div>
             </section>
