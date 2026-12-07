@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\LibroDiarioResource;
 use App\Models\Abono;
+use App\Models\AnexoInventarioExcel;
 use App\Models\OrdenIngreso;
 use App\Traits\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class LibroDiarioController extends Controller
 {
@@ -47,6 +49,37 @@ class LibroDiarioController extends Controller
 
         foreach (['valor_tierra', 'gastos_admon', 'otros_ingresos', 'total'] as $campo) {
             $totales[$campo] = OrdenIngreso::aMonto(OrdenIngreso::centavos($suma->$campo));
+        }
+
+        $historicos = AnexoInventarioExcel::recibos($filtros);
+        if ($historicos->isNotEmpty()) {
+            $actuales = $base->with('orden.titulo.beneficiario')->get();
+            $numeros = Abono::libroDiario([])->whereIn('numero_recibo', $historicos->pluck('numero_recibo'))
+                ->pluck('numero_recibo')->map(fn ($numero) => (string) $numero)->flip();
+            $historicos = $historicos->reject(fn ($recibo) => $numeros->has($recibo['numero_recibo']));
+            foreach ($historicos as $recibo) {
+                if ($recibo['nulo']) {
+                    $totales['anulados']++;
+                    continue;
+                }
+                $totales['recibos']++;
+                foreach (['valor_tierra', 'gastos_admon', 'otros_ingresos', 'total'] as $campo) {
+                    $totales[$campo] = OrdenIngreso::aMonto(
+                        OrdenIngreso::centavos($totales[$campo]) + OrdenIngreso::centavos($recibo[$campo] ?? 0),
+                    );
+                }
+            }
+            $filas = collect(LibroDiarioResource::collection($actuales)->resolve())->concat($historicos)
+                ->sortBy(fn ($recibo) => ($recibo['fecha'] ?? '9999-12-31').'|'.$recibo['numero_recibo'])->values();
+            $pagina = max($request->integer('page', 1), 1);
+            $porPagina = min(max($request->integer('per_page', 50), 1), 200);
+            $paginador = new LengthAwarePaginator($filas->forPage($pagina, $porPagina)->values(), $filas->count(), $porPagina, $pagina);
+
+            return response()->json([
+                'ok' => true, 'message' => 'OK', 'data' => $paginador->items(), 'totales' => $totales,
+                'meta' => ['current_page' => $pagina, 'last_page' => $paginador->lastPage(),
+                    'per_page' => $porPagina, 'total' => $paginador->total()],
+            ]);
         }
 
         $abonos = $base->with('orden.titulo.beneficiario')

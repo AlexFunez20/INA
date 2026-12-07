@@ -145,6 +145,7 @@ const newMunicipality = ref('');
 const receipt = ref(null);
 const diary = reactive({ desde: '', hasta: '', buscar: '' });
 const dayTotals = ref(null);
+const resumenReferenciaExcel = ref([]);
 const vistaIp = ref('envios');
 const vistasIp = {
     envios: { label: 'Envío al IP', campos: [['municipio', 'Municipio'], ['referencia', 'Referencia'],
@@ -373,6 +374,7 @@ async function load(number = 1) {
             const { data } = await api('inventario/resumen-mensual?anio=' + resumenAnio.value, session.value.regional_id
                 ? { headers: { 'X-Regional-Id': String(session.value.regional_id) } } : {});
             rows.value = data.grupos;
+            resumenReferenciaExcel.value = data.referencia_excel ?? [];
             resumenMostrado.value = data.anio;
         }
         return;
@@ -946,7 +948,7 @@ watch(busy, loading => {
             </section>
             <Balance v-else-if="page === 'balance'" :rows="rows" :regional="session.regional_nombre" />
             <template v-else-if="page === 'resumen'">
-                <ResumenMensual v-if="!busy && !error" :grupos="rows" :anio="resumenMostrado" :mes="resumenMesMostrado" :meses="mesesResumen" :regional="session.regional_nombre || 'Todas las regionales'" />
+                <ResumenMensual v-if="!busy && !error" :grupos="rows" :referencia-excel="resumenReferenciaExcel" :anio="resumenMostrado" :mes="resumenMesMostrado" :meses="mesesResumen" :regional="session.regional_nombre || 'Todas las regionales'" />
             </template>
             <section v-else-if="page === 'importar'" class="card">
                 <h2>Hoja INVENTARIO</h2>
@@ -962,7 +964,7 @@ watch(busy, loading => {
                 <p v-if="importMessage" role="status">{{ importMessage }}</p>
                 <template v-if="importReview">
                     <dl>
-                        <div v-for="[label, value] in [['Filas leídas', importReview.resumen.filas_leidas], ['Nuevas válidas', importReview.resumen.validas], ['Expedientes para completar', importReview.resumen.para_actualizar ?? 0], ['Ya existentes', importReview.resumen.ya_existentes], ['Con errores', importReview.resumen.con_errores], ['Filas EACP omitidas', importReview.resumen.empresas_omitidas ?? 0]]" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                        <div v-for="[label, value] in [['Filas leídas', importReview.resumen.filas_leidas], ['Nuevas válidas', importReview.resumen.validas], ['Expedientes para completar', importReview.resumen.para_actualizar ?? 0], ['Ya existentes', importReview.resumen.ya_existentes], ['Con errores', importReview.resumen.con_errores], ['Filas pendientes de corrección', importReview.resumen.filas_pendientes ?? 0]]" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
                     </dl>
                     <ul v-if="importReview.errores.length"><li v-for="item in importReview.errores" :key="item.fila">Fila {{ item.fila }} {{ item.expediente }} — {{ item.errores.join(' · ') }}</li></ul>
                     <p v-if="importReview.errores_ocultos">{{ importReview.errores_ocultos }} filas con errores adicionales.</p>
@@ -1244,7 +1246,7 @@ watch(busy, loading => {
                                 </details>
                                 <span v-else>{{ item.pagos_excel ? 'Sin movimientos' : '—' }}</span>
                             </template>
-                            <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
+                            <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado', historico: 'Histórico' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>
                         </td>
                         <td v-if="page === 'tegus' && vistaIp === 'envios' && !consultaRegional && !preview"><button type="button" class="link" :disabled="busy" @click="abrirTramiteIp('retorno', item)">Mover al inventario</button></td>

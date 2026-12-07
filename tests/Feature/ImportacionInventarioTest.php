@@ -188,6 +188,50 @@ class ImportacionInventarioTest extends TestCase
     }
 
 
+    public function test_libro_importa_historial_y_estados_sin_duplicar_ni_crear_abonos(): void
+    {
+        $hoja = $this->hoja($this->titulo(['expediente' => 'BASE-1']));
+        $nuevos = [1, 'Beneficiario nuevo', 'NUEVO-1', 'Aldea', 'Tela', 2, '02/01/2026',
+            null, 100, 10, 110, null, null, '05/01/2026'];
+        $entregados = [null, 1, 'Otro beneficiario', 'ENT-2', null, null, 'Tela', null, 'Aldea', 3,
+            '02/01/2025', null, '05/01/2025', 200, 10];
+        $pagados = $this->titulo(['expediente' => 'PAG-3', 'municipio' => 'Tela']);
+        $recibo = [1, '21/01/2026', '0081', 'Beneficiario nuevo', '0012', 2, 100, 10, 0, 110];
+        $auxiliar = $this->titulo(['expediente' => 'AUX-4', 'municipio' => 'Tela']);
+        $resumen = [...array_fill(0, 8, []), [null, 'ENERO']];
+        $resumen[3][1] = 'DEL 1 DE ENERO 2026 AL 31 DE DICIEMBRE DEL 2026';
+        $resumen[8][18] = 1;
+        $resumen[8][19] = 110;
+        $comp = [
+            'nuevos' => [...array_fill(0, 9, []), $nuevos],
+            'entregados' => [...array_fill(0, 6, []), $entregados],
+            'pagados' => [$pagados],
+            'resumen' => [...array_fill(0, 9, []), $auxiliar],
+            'libro_diario' => [...array_fill(0, 4, []), $recibo, $recibo],
+            'hoja4' => [...array_fill(0, 6, []), $auxiliar],
+            'resumen_mensual' => $resumen,
+        ];
+
+        $servicio = $this->servicio();
+        for ($i = 0; $i < 2; $i++) {
+            $analisis = $servicio->analizar($hoja, 'INVENTARIO', false, $comp);
+            $this->assertTrue($analisis['resultado']['puede_confirmar']);
+            $servicio->importar($analisis['filas']);
+        }
+
+        $this->assertDatabaseCount('titulos', 5);
+        $this->assertDatabaseCount('abonos', 0);
+        $this->assertDatabaseHas('titulos', ['expediente' => 'ENT-2', 'estado' => Titulo::ESTADO_ENTREGADO]);
+        $this->assertDatabaseHas('titulos', ['expediente' => 'PAG-3', 'estado' => Titulo::ESTADO_PAGADO_NO_ENTREGADO]);
+        $this->assertDatabaseHas('movimientos_inventario', ['tipo' => 'entrada', 'fecha' => '2026-01-05']);
+        $this->assertDatabaseMissing('movimientos_inventario', ['tipo' => 'entrega']);
+        $this->getJson('/api/v1/libro-diario?buscar=0081')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.estado_cobro', 'historico')
+            ->assertJsonPath('data.0.numero_recibo', '0081')->assertJsonPath('totales.total', '110.00');
+        $this->getJson('/api/v1/inventario/resumen-mensual?anio=2026')->assertOk()
+            ->assertJsonPath('data.referencia_excel.0.valor', 110);
+    }
+
     public function test_operador_importa_en_su_regional_aunque_envie_otra_en_el_encabezado(): void
     {
         $regional = \App\Models\Regional::firstOrFail();

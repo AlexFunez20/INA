@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\ResumenMensualController;
 use App\Models\Abono;
+use App\Models\AnexoInventarioExcel;
 use App\Models\EmpresaAlDiaExcel;
 use App\Models\MovimientoInventario;
 use App\Models\OrdenIngreso;
@@ -45,6 +46,7 @@ class LibroInventarioIna implements WithMultipleSheets
             'INVENTARIO' => $filas->map(fn ($fila) => array_slice($fila, 0, 26)),
             'Invent EACP' => $empresas->map(fn (Titulo $titulo, int $i) => $this->empresa($titulo, $filas[$i]))->values(),
             'BALANCE' => $this->balance($cartera),
+            'Hoja4' => AnexoInventarioExcel::filasDe('hoja4'),
             'Titulos Nuevos' => $titulos->map(function (Titulo $titulo, int $i) use ($filas, $entradas) {
                 $fecha = $entradas->get($titulo->id) ?? ($titulo->importado_inventario ? null : $titulo->created_at);
                 if ($fecha?->format('Y-m') !== substr($this->corte, 0, 7)) {
@@ -178,15 +180,29 @@ class LibroInventarioIna implements WithMultipleSheets
     private function libroDiario(): iterable
     {
         $abonos = Abono::libroDiario($this->fechas)->with('orden.titulo.beneficiario')->orderBy('fecha')->orderBy('id');
-        foreach ($abonos->lazy() as $i => $abono) {
+        $i = 0;
+        foreach ($abonos->lazy() as $abono) {
             $titulo = $abono->orden?->titulo;
             $beneficiario = $titulo?->beneficiario;
             $nota = $abono->estado === Abono::ESTADO_ANULADO ? trim('Anulado. '.$abono->descripcion) : $abono->descripcion;
 
-            yield [$i + 1, $this->fecha($abono->fecha), $abono->numero_recibo, $beneficiario?->nombre,
+            yield [++$i, $this->fecha($abono->fecha), $abono->numero_recibo, $beneficiario?->nombre,
                 $beneficiario?->identidad ?: $beneficiario?->rtn, $titulo ? (float) $titulo->area_has : null,
                 (float) $abono->valor_tierra, (float) $abono->gastos_admon, (float) $abono->otros_ingresos,
                 (float) $abono->monto, $beneficiario?->telefono, $nota];
+        }
+
+        $historicos = AnexoInventarioExcel::recibos($this->fechas);
+        $numeros = Abono::libroDiario([])->whereIn('numero_recibo', $historicos->pluck('numero_recibo'))
+            ->pluck('numero_recibo')->map(fn ($numero) => (string) $numero)->flip();
+        foreach ($historicos as $recibo) {
+            if ($numeros->has($recibo['numero_recibo'])) {
+                continue;
+            }
+            yield [++$i, $recibo['fecha'] === null ? null : $this->fecha(Carbon::parse($recibo['fecha'])),
+                $recibo['numero_recibo'], $recibo['beneficiario'], $recibo['identidad'], $recibo['area_has'],
+                $recibo['valor_tierra'], $recibo['gastos_admon'], $recibo['otros_ingresos'], $recibo['total'],
+                $recibo['telefono'], $recibo['descripcion']];
         }
     }
 

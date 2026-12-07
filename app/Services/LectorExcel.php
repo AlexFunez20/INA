@@ -100,6 +100,11 @@ class LectorExcel
                 'empresas_al_dia' => $leer('EMPRESAS AL DIA CON LOS PAGOS'),
                 'nuevos' => $leer('TITULOS NUEVOS'),
                 'entregados' => $leer('TIT ENTREGADOS'),
+                'pagados' => $leer('TIT PAGADOS NO ENTREG'),
+                'resumen' => $leer('RESUMEN'),
+                'hoja4' => $leer('HOJA4'),
+                'libro_diario' => $leer('LIBRO DIARIO'),
+                'resumen_mensual' => $leer('TIT.RECIB Y ENTREG'),
                 'gratuitos' => $gratuitos,
             ];
         } finally {

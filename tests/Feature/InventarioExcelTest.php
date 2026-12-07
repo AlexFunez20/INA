@@ -151,10 +151,14 @@ class InventarioExcelTest extends TestCase
 
         $this->app['request']->attributes->set('regional_id', $sede->id);
         $importador = app(\App\Services\ImportacionInventarioService::class);
-        $datos = $importador->analizar([], complementos: ['empresas_al_dia' => [
-            [1, 'Empresa de prueba', 'EMP-PAGO', null, null, 12, 200, null, 25, 200],
-            [null, null, null, '2025-02-01', '0081', null, null, 40, 0, 160],
-        ]]);
+        $datos = $importador->analizar([], complementos: [
+            'empresas_al_dia' => [
+                [1, 'Empresa de prueba', 'EMP-PAGO', null, null, 12, 200, null, 25, 200],
+                [null, null, null, '2025-02-01', '0081', null, null, 40, 0, 160],
+            ],
+            'libro_diario' => [...array_fill(0, 4, []), [1, '2025-02-01', '0091', 'Recibo histórico', '002', 1, 10, 5, 0, 15]],
+            'hoja4' => [...array_fill(0, 6, []), [1, 'Fila auxiliar', 'AUX-91']],
+        ]);
         $this->assertTrue($datos['resultado']['puede_confirmar']);
         $importador->importar($datos['filas']);
         $importador->importar($datos['filas']);
@@ -171,6 +175,8 @@ class InventarioExcelTest extends TestCase
             $descarga = $this->get($ruta)->assertOk();
             $libro = IOFactory::load($descarga->baseResponse->getFile()->getPathname());
             $tegus = $libro->getSheetByName('TITULOS EN TEGUS');
+            $this->assertContains('0091', array_column($libro->getSheetByName('LIBRO DIARIO')->toArray(), 2));
+            $this->assertContains('AUX-91', array_column($libro->getSheetByName('Hoja4')->toArray(), 2));
             $alDia = $libro->getSheetByName('EMPRESAS AL DIA CON LOS PAGOS');
             $filaEmpresa = array_search('EMP-PAGO', array_column($alDia->toArray(), 2), true);
             $this->assertIsInt($filaEmpresa);

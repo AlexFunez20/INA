@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue';
 
-const props = defineProps({ grupos: { type: Array, default: () => [] }, anio: Number, mes: Number, meses: Array, regional: String });
+const props = defineProps({ grupos: { type: Array, default: () => [] }, anio: Number, mes: Number, meses: Array, regional: String, referenciaExcel: { type: Array, default: () => [] } });
 const periodo = computed(() => props.mes
     ? `${props.meses[props.mes - 1]} de ${props.anio}`
     : `Del 1 de enero al 31 de diciembre de ${props.anio}`);
@@ -34,6 +34,14 @@ const tablas = computed(() => [['persona', 'Títulos individuales'], ['empresa_c
     }
     return { titulo, inicial, filas, total: { ...total, mes: 'Totales', cantidad, valor } };
 }));
+const cotejo = computed(() => props.referenciaExcel
+    .filter(fila => !props.mes || fila.mes === props.mes)
+    .map(fila => {
+        const tabla = tablas.value[fila.beneficiario === 'empresa_campesina' ? 1 : 0];
+        const calculado = fila.mes === 0 ? tabla.inicial : tabla.filas[props.mes ? 0 : fila.mes - 1];
+        return { ...fila, titulo: tabla.titulo, diferencia: fila.valor == null || !calculado
+            ? null : calculado.valor - Math.round(fila.valor * 100) };
+    }));
 const area = new Intl.NumberFormat('es-HN', { maximumFractionDigits: 6 });
 const moneda = new Intl.NumberFormat('es-HN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const dinero = cents => moneda.format(cents / 100);
@@ -65,6 +73,21 @@ const values = p => [p.cantidad, area.format(p.hectareas), dinero(p.tierra), din
                 </table>
             </div>
         </section>
+        <details v-if="cotejo.length" class="card">
+            <summary>Comparar con el resumen del Excel original</summary>
+            <div class="table-wrap" tabindex="0" aria-label="Comparación de saldos">
+                <table>
+                    <thead><tr><th>Tipo</th><th>Periodo Excel</th><th>Recibidos Excel</th><th>Entregados Excel</th><th>Saldo Excel</th><th>Diferencia con el sistema</th></tr></thead>
+                    <tbody>
+                        <tr v-for="fila in cotejo" :key="fila.beneficiario + '-' + fila.mes">
+                            <td>{{ fila.titulo }}</td><td>{{ fila.etiqueta }}</td><td>{{ fila.recibidos ?? '—' }}</td>
+                            <td>{{ fila.entregados ?? '—' }}</td><td>{{ fila.valor == null ? '—' : moneda.format(fila.valor) }}</td>
+                            <td>{{ fila.diferencia == null || fila.mes === 0 ? '—' : dinero(fila.diferencia) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
         <p>El saldo acumula recibidos menos entregados según los movimientos registrados.</p>
     </div>
 </template>

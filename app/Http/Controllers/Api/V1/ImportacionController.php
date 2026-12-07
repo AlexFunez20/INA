@@ -84,6 +84,10 @@ class ImportacionController extends Controller
             $mensaje .= " {$creados['empresas_al_dia']} expedientes de empresas al día procesados.";
         }
 
+        if (isset($creados['recibos_historicos'])) {
+            $mensaje .= " {$creados['recibos_historicos']} recibos históricos procesados.";
+        }
+
         return $this->success($creados, $mensaje, 201);
     }
 

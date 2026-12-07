@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AnexoInventarioExcel;
 use App\Models\Beneficiario;
 use App\Models\EmpresaAlDiaExcel;
 use App\Models\Regional;
@@ -39,6 +40,11 @@ class ImportacionInventarioService
         [$hoja, $metadatos] = $this->prepararComplementos($hoja, $complementos);
         $esLibro = (bool) array_filter($complementos);
         $empresasAlDia = $this->leerEmpresasAlDia($complementos['empresas_al_dia'] ?? []);
+        $anexos = array_filter([
+            'libro_diario' => $this->leerLibroDiario($complementos['libro_diario'] ?? []),
+            'hoja4' => $this->copiarFilasExcel($complementos['hoja4'] ?? [], 6, 34),
+            'resumen_mensual' => $this->leerResumenHistorico($complementos['resumen_mensual'] ?? []),
+        ]);
         $inicio = $this->filaInicial($hoja, $columnas['expediente']);
 
         $existentes = Titulo::pluck('expediente')->mapWithKeys(fn ($e) => [$this->clave($e) => true])->all();
@@ -51,6 +57,7 @@ class ImportacionInventarioService
         $avisos = [];
         $leidas = 0;
         $omitidasEmpresas = 0;
+        $pendientes = [];
         $subtotales = 0;
         $encabezados = 0;
 
@@ -78,7 +85,8 @@ class ImportacionInventarioService
             }
 
             $leidas++;
-            [$datos, $fallas, $avisosFila] = $this->leerFila($fila, $columnas, $prueba || $filaEmpresa !== null);
+            $historica = $esLibro || $prueba || $filaEmpresa !== null;
+            [$datos, $fallas, $avisosFila] = $this->leerFila($fila, $columnas, $historica);
             if ($filaEmpresa !== null) {
                 $avisosFila = array_map(fn (string $aviso) => str_replace(' en la carga de prueba.', ' porque la fecha del Excel es inválida.', $aviso), $avisosFila);
             }
@@ -93,6 +101,9 @@ class ImportacionInventarioService
                 }
 
                 if ($esLibro && isset($existentes[$k])) {
+                    if ($avisosFila !== []) {
+                        $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => $avisosFila];
+                    }
                     $actualizaciones[$k] = ['expediente' => $expediente, 'complementos' => $metadatos[$k] ?? []];
 
                     continue;
@@ -105,10 +116,12 @@ class ImportacionInventarioService
                 }
             }
 
-            if ($filaEmpresa !== null && $fallas) {
-                $omitidasEmpresas++;
+            if ($historica && $fallas && ($esLibro || $filaEmpresa !== null)) {
+                $omitidasEmpresas += (int) ($filaEmpresa !== null);
+                $pendientes[] = ['fila' => $nFila, 'expediente' => $expediente, 'errores' => $fallas,
+                    'datos_excel' => array_slice($fila, 0, 26)];
                 $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => [
-                    'Fila de Invent EACP omitida: '.implode(' · ', $fallas),
+                    'Fila pendiente de corrección: '.implode(' · ', $fallas),
                 ]];
 
                 continue;
@@ -135,13 +148,18 @@ class ImportacionInventarioService
         $resultado = $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja, $encabezados);
         $resultado['resumen']['para_actualizar'] = count($actualizaciones);
         $resultado['resumen']['empresas_omitidas'] = $omitidasEmpresas;
+        if ($pendientes !== []) {
+            $anexos['filas_pendientes'] = $pendientes;
+        }
+        $resultado['resumen']['filas_pendientes'] = count($pendientes);
         $resultado['resumen']['empresas_al_dia'] = count($empresasAlDia);
         $resultado['puede_confirmar'] = ($prueba || $errores === [])
-            && ($validas !== [] || $actualizaciones !== [] || $empresasAlDia !== []);
+            && ($validas !== [] || $actualizaciones !== [] || $empresasAlDia !== [] || $anexos !== []);
 
         return [
             'filas' => [...$validas, ...array_values($actualizaciones),
-                ...($empresasAlDia === [] ? [] : [['empresas_al_dia' => $empresasAlDia]])],
+                ...($empresasAlDia === [] ? [] : [['empresas_al_dia' => $empresasAlDia]]),
+                ...($anexos === [] ? [] : [['anexos_excel' => $anexos]])],
             'resultado' => $resultado + ['avisos' => $avisos, 'modo_prueba' => $prueba],
         ];
     }
@@ -160,6 +178,18 @@ class ImportacionInventarioService
             $existentes = Titulo::pluck('expediente', 'id')->mapWithKeys(fn ($e, $id) => [$this->clave($e) => $id])->all();
 
             foreach ($filas as $f) {
+                if (isset($f['anexos_excel'])) {
+                    $regional = request()->attributes->get('regional_id') ?? Regional::query()->oldest('id')->value('id');
+                    $registros = [];
+                    foreach ($f['anexos_excel'] as $hoja => $datos) {
+                        $registros[] = ['regional_id' => $regional, 'hoja' => $hoja,
+                            'filas' => json_encode($datos, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE)];
+                    }
+                    AnexoInventarioExcel::upsert($registros, ['regional_id', 'hoja'], ['filas']);
+                    $creados['recibos_historicos'] = count($f['anexos_excel']['libro_diario'] ?? []);
+
+                    continue;
+                }
                 if (isset($f['empresas_al_dia'])) {
                     $regional = request()->attributes->get('regional_id') ?? Regional::query()->oldest('id')->value('id');
                     $registros = array_map(fn ($empresa) => [
@@ -314,20 +344,49 @@ class ImportacionInventarioService
                 }
             }
         }
-        foreach (['nuevos' => [2, 13, 'entrada'], 'entregados' => [3, $columnaEntrega, 'entrega']] as $nombre => [$columna, $colFecha, $tipo]) {
-            foreach (array_slice($complementos[$nombre] ?? [], $nombre === 'nuevos' ? 9 : 6) as $fila) {
-                $expediente = $this->clave($this->texto($fila[$columna] ?? null));
-                if ($expediente === '' || ! isset($expedientes[$expediente]) || $this->esSubtotal($expediente)) {
+        $fuentes = [
+            'resumen' => [9, 1, 2, 4, [], null],
+            'nuevos' => [9, 1, 2, 4, ['aldea' => 3, 'area_has' => 5, 'fecha_incoado' => 6,
+                'valor_tierra' => 8, 'gastos_admon' => 9], 13],
+            'entregados' => [6, 2, 3, 6, ['identidad' => 5, 'aldea' => 8, 'area_has' => 9,
+                'fecha_incoado' => 10, 'fecha_emision' => 12, 'valor_tierra' => 13, 'gastos_admon' => 14], $columnaEntrega],
+            'pagados' => [0, 1, 2, 4, [], null],
+        ];
+        foreach ($fuentes as $fuente => [$inicio, $colNombre, $colExpediente, $colMunicipio, $campos, $colFecha]) {
+            foreach (array_slice($complementos[$fuente] ?? [], $inicio) as $fila) {
+                $nombre = $this->texto($fila[$colNombre] ?? null);
+                $codigo = $this->texto($fila[$colExpediente] ?? null);
+                $municipio = $this->texto($fila[$colMunicipio] ?? null);
+                $expediente = $this->clave($codigo);
+                if ($codigo === null || ! preg_match('/[0-9]/', $codigo)
+                    || $this->esSubtotal($nombre) || $this->esSubtotal($codigo)
+                    || (! isset($expedientes[$expediente]) && ($nombre === null || $municipio === null))) {
                     continue;
                 }
-                if ($tipo === 'entrega') {
-                    $metadatos[$expediente]['entregado'] = true;
+                if ($fuente === 'entregados' || $fuente === 'pagados') {
+                    $metadatos[$expediente][$fuente] = true;
                 }
-                $fallas = [];
-                $fecha = $colFecha === null ? null : $this->fecha($fila[$colFecha] ?? null, 'Fecha del movimiento', $fallas);
-                if ($fecha !== null && (! isset($metadatos[$expediente][$tipo]) || $fecha < $metadatos[$expediente][$tipo])) {
-                    $metadatos[$expediente][$tipo] = $fecha;
+                if ($colFecha !== null) {
+                    $fallas = [];
+                    $fecha = $this->fecha($fila[$colFecha] ?? null, 'Fecha del movimiento', $fallas);
+                    $tipo = $fuente === 'nuevos' ? 'entrada' : 'entrega';
+                    if ($fecha !== null && (! isset($metadatos[$expediente][$tipo]) || $fecha < $metadatos[$expediente][$tipo])) {
+                        $metadatos[$expediente][$tipo] = $fecha;
+                    }
                 }
+                if (isset($expedientes[$expediente])) {
+                    continue;
+                }
+                if ($campos !== []) {
+                    $normalizada = array_fill(0, 26, null);
+                    foreach (['nombre' => $colNombre, 'expediente' => $colExpediente, 'municipio' => $colMunicipio] + $campos as $campo => $indice) {
+                        $normalizada[$indices[$campo]] = $fila[$indice] ?? null;
+                    }
+                } else {
+                    $normalizada = array_slice($fila, 0, 26);
+                }
+                $hoja[] = $normalizada;
+                $expedientes[$expediente] = true;
             }
         }
 
@@ -368,6 +427,77 @@ class ImportacionInventarioService
         }
 
         return [$hoja, $metadatos];
+    }
+
+    private function copiarFilasExcel(array $hoja, int $inicio, int $columnas): array
+    {
+        $filas = array_map(fn ($fila) => array_slice($fila, 0, $columnas), array_slice($hoja, $inicio));
+        while ($filas !== [] && ! array_filter(end($filas), fn ($valor) => $this->texto($valor) !== null)) {
+            array_pop($filas);
+        }
+
+        return $filas;
+    }
+
+    private function leerResumenHistorico(array $hoja): array
+    {
+        if (! preg_match('/\b(20[0-9]{2})\b/', $this->texto($hoja[3][1] ?? null) ?? '', $partes)) {
+            return [];
+        }
+
+        $filas = [];
+        foreach (['persona' => 7, 'empresa_campesina' => 25] as $tipo => $inicio) {
+            foreach (array_slice($hoja, $inicio, 13) as $mes => $fila) {
+                if ($this->texto($fila[1] ?? null) === null) {
+                    continue;
+                }
+                $filas[] = [
+                    'anio' => (int) $partes[1], 'beneficiario' => $tipo, 'mes' => $mes,
+                    'etiqueta' => $this->texto($fila[1]), 'cantidad' => is_numeric($fila[18] ?? null) ? (int) $fila[18] : null,
+                    'valor' => is_numeric($fila[19] ?? null) ? round((float) $fila[19], 2) : null,
+                    'recibidos' => is_numeric($fila[2] ?? null) ? (int) $fila[2] : null,
+                    'entregados' => is_numeric($fila[10] ?? null) ? (int) $fila[10] : null,
+                ];
+            }
+        }
+
+        return $filas;
+    }
+
+    private function leerLibroDiario(array $hoja): array
+    {
+        $recibos = [];
+        foreach (array_slice($hoja, 4, null, true) as $indice => $fila) {
+            $numero = $this->texto($fila[2] ?? null);
+            $nombre = $this->texto($fila[3] ?? null);
+            if ($numero === null || $nombre === null || ! preg_match('/[0-9]/', $numero) || $this->esSubtotal($nombre)) {
+                continue;
+            }
+
+            $fallas = [];
+            $nota = $this->texto($fila[11] ?? null);
+            $anulado = preg_match('/\b(?:NULO|ANULAD[OA])\b/i', ($nota ?? '').' '.$nombre) === 1;
+            $datos = [
+                'id' => 'excel-'.($indice + 1), 'numero_recibo' => $numero, 'beneficiario' => $nombre,
+                'fecha' => $this->fecha($fila[1] ?? null, 'Fecha del recibo', $fallas),
+                'identidad' => $this->texto($fila[4] ?? null), 'telefono' => $this->texto($fila[10] ?? null),
+                'descripcion' => $nota, 'estado' => $anulado ? 'anulado' : 'activo',
+                'estado_cobro' => $anulado ? 'anulado' : 'historico', 'nulo' => $anulado,
+                'banco' => null, 'expediente' => null,
+            ];
+            foreach (['area_has' => 5, 'valor_tierra' => 6, 'gastos_admon' => 7, 'otros_ingresos' => 8, 'total' => 9] as $campo => $columna) {
+                $fallas = [];
+                $valor = $fila[$columna] ?? null;
+                $datos[$campo] = $this->texto($valor) === null ? null : $this->decimal($valor, $campo, $fallas, $campo === 'area_has' ? 6 : 2);
+                if ($fallas) {
+                    $datos[$campo] = null;
+                }
+            }
+            $clave = hash('sha256', serialize(array_diff_key($datos, ['id' => true])));
+            $recibos[$clave] ??= $datos;
+        }
+
+        return array_values($recibos);
     }
 
     private function leerEmpresasAlDia(array $hoja): array
@@ -470,8 +600,13 @@ class ImportacionInventarioService
             && ! MovimientoInventario::where('titulo_id', $titulo->id)->where('tipo', 'retorno_ip')->exists()
             && ! \App\Models\EnvioIpTitulo::where('titulo_id', $titulo->id)->whereNotNull('fecha_retorno')->exists()) {
             $titulo->estado = Titulo::ESTADO_EN_IP;
-        } elseif (! empty($datos['entregado']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
-            $titulo->estado = Titulo::ESTADO_ENTREGADO;
+        }
+        if (in_array($titulo->estado, [Titulo::ESTADO_EN_EXISTENCIA, Titulo::ESTADO_PAGADO_NO_ENTREGADO], true)) {
+            if (! empty($datos['entregados'])) {
+                $titulo->estado = Titulo::ESTADO_ENTREGADO;
+            } elseif (! empty($datos['pagados'])) {
+                $titulo->estado = Titulo::ESTADO_PAGADO_NO_ENTREGADO;
+            }
         }
         if (! empty($datos['gratuito'])) {
             $titulo->tipo_titulo_id = TipoTitulo::firstOrCreate(['nombre' => 'Gratuito'])->id;
@@ -533,10 +668,16 @@ class ImportacionInventarioService
             $avisos[] = 'Falta el municipio. Se guardará como Sin municipio asignado.';
         }
 
+        $identidad = $this->texto($get('identidad'));
+        if ($prueba && $identidad !== null && mb_strlen($identidad) > 30) {
+            $avisos[] = 'La identidad del Excel excede la longitud permitida y requiere revisión.';
+            $identidad = null;
+        }
+
         $datos = [
             'nombre' => $nombre,
             'expediente' => $expediente,
-            'identidad' => $this->limitar($this->texto($get('identidad')), 30, 'La identidad', $fallas),
+            'identidad' => $this->limitar($identidad, 30, 'La identidad', $fallas),
             'municipio' => $municipio,
             'aldea' => $this->limitar($this->texto($get('aldea')), 150, 'La ubicación (aldea)', $fallas),
             'area_has' => $this->decimal($get('area_has'), 'El área (Has)', $fallas, 6),

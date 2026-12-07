@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\AnexoInventarioExcel;
 use App\Models\MovimientoInventario;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
@@ -48,6 +49,8 @@ class ResumenMensualController extends Controller
                 [MovimientoInventario::ENTRADA, $inicio])
             ->groupBy('b.tipo', 'mes')->toBase()->get();
 
-        return $this->success(['anio' => $anio, 'grupos' => $grupos->concat($altasSinEntrada)]);
+        $referencia = AnexoInventarioExcel::filasDe('resumen_mensual')->where('anio', $anio)->values();
+
+        return $this->success(['anio' => $anio, 'grupos' => $grupos->concat($altasSinEntrada), 'referencia_excel' => $referencia]);
     }
 }
