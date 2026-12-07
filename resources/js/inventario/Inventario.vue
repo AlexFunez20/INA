@@ -101,7 +101,6 @@ const importReview = ref(null);
 const importMessage = ref('');
 const canImport = computed(() => Boolean(session.value?.regional_id && !props.consultaRegional));
 const titleForm = reactive({
-    numero: '',
     expediente: '', beneficiario_id: '', municipio_id: '', tipo_titulo_id: '',
     aldea: '', area_has: '', fecha_incoado: '', fecha_emision: '',
     valor_tierra: '', gastos_admon: '',
@@ -175,7 +174,7 @@ const actionPanel = ref('');
 const supplemental = ref([]);
 const operation = reactive({});
 const credit = computed(() => operation.forma_pago === 'credito');
-const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', numero: 'Editar N.º del título', entrega: 'Confirmar entrega del título', cartera: 'Editar expediente de empresa'})[actionPanel.value]);
+const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', entrega: 'Confirmar entrega del título', cartera: 'Editar expediente de empresa'})[actionPanel.value]);
 const order = ref(null);
 const payments = ref([]);
 const paymentConcepts = [
@@ -194,7 +193,7 @@ const matches = computed(() => {
 const titleView = computed(() => ['panel', 'nuevos'].includes(page.value));
 const camposExpedienteEmpresa = [
     ['Datos del título', [
-        ['numero', 'N.º del título', 'number', 1, 1], ['expediente', 'Expediente', 'text', null, null, 50],
+        ['expediente', 'Expediente', 'text', null, null, 50],
         ['municipio_id', 'Municipio', 'municipio'], ['tipo_titulo_id', 'Tipo de título', 'tipo'],
         ['aldea', 'Aldea', 'text', null, null, 150], ['area_has', 'Área (ha)', 'number', 0, 'any'],
         ['fecha_incoado', 'Fecha de incoación', 'date'], ['fecha_emision', 'Fecha del título', 'date'],
@@ -646,7 +645,6 @@ async function showAction(action) {
         operation.fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Tegucigalpa' }).format(new Date());
         operation.destino = record.value.beneficiario?.nombre ?? '';
     }
-    if (action === 'numero') operation.numero = record.value.numero ?? '';
     if (action === 'cartera') {
         Object.assign(operation, valoresExpedienteEmpresa(record.value));
         operation.cartera_empresa_excel = valoresCarteraEmpresa(record.value);
@@ -719,15 +717,6 @@ async function saveAction() {
                 await api('titulos/' + record.value.id, { method: 'PATCH', body: JSON.stringify(datos) });
             }
             refresh = true;
-            return;
-        }
-        if (action === 'numero') {
-            const { data } = await api('titulos/' + record.value.id, {
-                method: 'PATCH',
-                body: JSON.stringify({ numero: operation.numero }),
-            });
-            record.value.numero = data.numero;
-            actionPanel.value = '';
             return;
         }
         const { banco_opcion, otro_banco, ...datos } = operation;
@@ -1016,7 +1005,6 @@ watch(busy, loading => {
                 <fieldset class="card registro-seccion">
                     <legend>Datos del título</legend>
                     <div class="title-form">
-                        <label><span>N.º del título <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.numero" type="number" min="1" max="4294967295" step="1" :required="!registroTegus"></label>
                         <label><span>Expediente <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.expediente" maxlength="50" required></label>
                     <label><span>Municipio <span class="registro-requerido" aria-hidden="true">*</span></span><select v-model="titleForm.municipio_id" required><option value="">Seleccioná un municipio</option><option v-for="town in municipios" :key="town.id" :value="town.id">{{ town.nombre }}</option></select></label>
                     <label><span>Tipo de título <span class="registro-requerido" aria-hidden="true">*</span></span><select v-model="titleForm.tipo_titulo_id" required><option value="">Seleccioná un tipo</option><option v-for="type in titleTypes" :key="type.id" :value="type.id">{{ type.nombre }}</option></select></label>
@@ -1082,7 +1070,6 @@ watch(busy, loading => {
                     </div>
                     <div class="expediente-actions">
                         <button v-if="!consultaRegional && !preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('entrega')">Marcar como entregado</button>
-                        <button v-if="!consultaRegional && !preview" type="button" class="link" :disabled="record.estado === 'entregado' || busy" @click="showAction('numero')">Editar N.º del título</button>
                         <button v-if="!consultaRegional && !preview && record.beneficiario?.tipo === 'empresa_campesina'" type="button" class="link" :disabled="['entregado', 'anulado'].includes(record.estado) || busy" @click="showAction('cartera')">Editar expediente de empresa</button>
                         <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('movimientos')">Ver movimientos</button>
                         <button v-if="!consultaRegional && order && Number(order.saldo) > 0" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('abono')">Registrar abono</button>
@@ -1098,13 +1085,6 @@ watch(busy, loading => {
                             <label>Entregado a<input v-model.trim="operation.destino" maxlength="150" required></label>
                             <div class="form-actions">
                                 <button class="primary" :disabled="busy">Confirmar entrega</button>
-                                <button type="button" class="link" :disabled="busy" @click="actionPanel = ''">Cancelar</button>
-                            </div>
-                        </form>
-                        <form v-else-if="actionPanel === 'numero'" class="title-form" @submit.prevent="saveAction">
-                            <label>N.º del título<input v-model="operation.numero" type="number" min="1" max="4294967295" step="1" required></label>
-                            <div class="form-actions">
-                                <button class="primary" :disabled="busy">Guardar número</button>
                                 <button type="button" class="link" :disabled="busy" @click="actionPanel = ''">Cancelar</button>
                             </div>
                         </form>

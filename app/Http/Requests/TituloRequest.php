@@ -88,7 +88,6 @@ class TituloRequest extends FormRequest
 
         return $reglasEmpresa + $envioIp + [
             'cartera_empresa_excel' => ['sometimes', 'array:'.implode(',', array_keys($camposEmpresa))],
-            'numero' => ['nullable', 'integer', 'min:1'],
             'expediente' => [$req, 'string', 'max:50',
                 Rule::unique('titulos', 'expediente')->ignore($id)->whereNull('deleted_at')],
             'beneficiario_id' => [$req, Rule::exists('beneficiarios', 'id')->whereNull('deleted_at')->where(fn ($query) => $query->when(request()->attributes->get('regional_id'), fn ($q, $id) => $q->where('regional_id', $id)))],

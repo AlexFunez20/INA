@@ -84,6 +84,7 @@ class InventarioExcelTest extends TestCase
 
         $hoja = $libro->getSheetByName('INVENTARIO');
         $this->assertSame('EXP-'.$sede->id, $hoja->getCell('C10')->getValue());
+        $this->assertSame(1, $hoja->getCell('A10')->getValue());
         $this->assertSame('001002003', $hoja->getCell('D10')->getValue());
         $this->assertSame(DataType::TYPE_STRING, $hoja->getCell('B10')->getDataType());
         $this->assertSame(now()->toDateString(), Date::excelToDateTimeObject($hoja->getCell('M10')->getValue())->format('Y-m-d'));
@@ -133,6 +134,34 @@ class InventarioExcelTest extends TestCase
             $this->assertIsInt($primera);
             $this->assertIsInt($segunda);
             $this->assertGreaterThan($primera, $segunda);
+        }
+
+        Sanctum::actingAs($operador);
+        $titulo = Titulo::where('expediente', 'EXP-'.$sede->id)->firstOrFail();
+        $id = $this->postJson('/api/v1/titulos', [
+            'expediente' => 'EXP-IP', 'beneficiario_id' => $titulo->beneficiario_id,
+            'municipio_id' => $municipio->id,
+            'envio_ip' => ['fecha' => today()->toDateString(), 'referencia' => 'IP-01', 'responsable' => 'Regional'],
+        ])->assertCreated()->assertJsonPath('data.numero', 2)->json('data.id');
+
+        Titulo::findOrFail($id)->forceFill(['datos_ip_excel' => [
+            'corte' => '2025-01-31', 'dias' => 30, 'anios' => 30 / 360, 'cuota' => 100,
+            'mora' => 200, 'saldo' => 150,
+        ]])->save();
+
+        foreach ([$operador, $admin] as $cuenta) {
+            Sanctum::actingAs($cuenta);
+            $ruta = $cuenta->is($admin) ? '/api/v1/administracion/consulta/inventario/excel?consolidado=1'
+                : '/api/v1/inventario/excel';
+            $descarga = $this->get($ruta)->assertOk();
+            $tegus = IOFactory::load($descarga->baseResponse->getFile()->getPathname())->getSheetByName('TITULOS EN TEGUS');
+            $fila = array_search('EXP-IP', array_column($tegus->toArray(), 2), true);
+            $this->assertIsInt($fila);
+            $fila++;
+            $this->assertSame(2, $tegus->getCell('A'.$fila)->getValue());
+            $this->assertSame('2025-01-31', Date::excelToDateTimeObject($tegus->getCell('M'.$fila)->getValue())->format('Y-m-d'));
+            $this->assertEquals(30, $tegus->getCell('N'.$fila)->getValue());
+            $this->assertEquals(150, $tegus->getCell('R'.$fila)->getValue());
         }
     }
 }

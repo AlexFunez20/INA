@@ -344,11 +344,6 @@ class ImportacionInventarioService
             $camposIp = ['aldea', 'fecha_incoado', 'fecha_emision', 'observaciones',
                 'reg_prop_numero', 'reg_prop_tomo', 'reg_prop_fecha', 'ina_numero', 'ina_lista', 'ina_rollo', 'ina_fecha'];
             $metadatos[$expediente]['campos_ip'] = array_intersect_key($datosTitulo, array_flip($camposIp));
-            $numero = $fila[0] ?? null;
-            if (is_numeric($numero) && $numero >= 1 && $numero <= 4294967295 && floor((float) $numero) === (float) $numero) {
-                $metadatos[$expediente]['campos_ip']['numero'] = (int) $numero;
-            }
-
             if (! isset($expedientes[$expediente])) {
                 $hoja[] = $fila;
                 $expedientes[$expediente] = true;

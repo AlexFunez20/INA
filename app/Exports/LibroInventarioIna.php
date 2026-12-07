@@ -79,7 +79,7 @@ class LibroInventarioIna implements WithMultipleSheets
 
                 $historico = $titulo->datos_ip_excel ?? [];
                 if (isset($historico['corte'])) {
-                    $fila[12] = $this->fecha($historico['corte']);
+                    $fila[12] = $this->fecha(Carbon::parse($historico['corte']));
                 }
                 foreach (['dias' => 13, 'anios' => 14, 'cuota' => 15, 'mora' => 16, 'tipo' => 24] as $campo => $columna) {
                     $fila[$columna] = $historico[$campo] ?? $fila[$columna];

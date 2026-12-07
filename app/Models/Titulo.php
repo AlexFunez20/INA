@@ -25,7 +25,7 @@ class Titulo extends Model
     // El estado NO se puede modificar desde el formulario: lo cambian los movimientos.
     protected $fillable = [
         'cartera_empresa_excel',
-        'numero', 'expediente', 'beneficiario_id', 'municipio_id', 'tipo_titulo_id',
+        'expediente', 'beneficiario_id', 'municipio_id', 'tipo_titulo_id',
         'aldea', 'area_has', 'fecha_incoado', 'fecha_emision', 'valor_tierra', 'gastos_admon',
         'ubicacion_fisica', 'observaciones',
         'reg_prop_numero', 'reg_prop_tomo', 'reg_prop_fecha',
@@ -47,6 +47,27 @@ class Titulo extends Model
             'reg_prop_fecha' => 'date:Y-m-d',
             'ina_fecha' => 'date:Y-m-d',
         ];
+    }
+
+    protected function performInsert(Builder $query): bool
+    {
+        return $this->getConnection()->transaction(function () use ($query): bool {
+            $this->regional_id ??= request()->attributes->get('regional_id')
+                ?? Regional::query()->oldest('id')->value('id');
+            $regionales = $this->getConnection()->table('regionales')->where('id', $this->regional_id);
+            $ultimo = $regionales->lockForUpdate()->value('ultimo_numero_titulo');
+
+            $this->numero ??= (int) $ultimo + 1;
+            if (! parent::performInsert($query)) {
+                return false;
+            }
+
+            if ($this->numero > $ultimo) {
+                $regionales->update(['ultimo_numero_titulo' => $this->numero]);
+            }
+
+            return true;
+        });
     }
 
     public function beneficiario(): BelongsTo
