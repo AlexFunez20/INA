@@ -90,7 +90,7 @@ class AdministracionRegionalController extends Controller
         return $this->success($usuarios);
     }
 
-    public function darDeBajaUsuarios(Request $request): JsonResponse
+    public function darDeBajaUsuarios(Request $request, ?int $usuarioId = null): JsonResponse
     {
         abort_unless($request->user()?->activo, 403);
         $datos = $request->validate(['password' => ['required', 'string']]);
@@ -100,21 +100,26 @@ class AdministracionRegionalController extends Controller
             ]);
         }
 
-        $cantidad = DB::transaction(function (): int {
+        $cantidad = DB::transaction(function () use ($usuarioId): int {
             $cantidad = 0;
-            User::whereIn('rol', ['operador_regional', 'administrador_regional'])
-                ->lockForUpdate()->chunkById(100, function ($usuarios) use (&$cantidad): void {
-                    foreach ($usuarios as $usuario) {
-                        $usuario->tokens()->delete();
-                        if (config('session.driver') === 'database') {
-                            DB::connection(config('session.connection'))->table(config('session.table'))
-                                ->where('user_id', $usuario->id)->delete();
-                        }
-                        $usuario->forceFill(['remember_token' => null])->save();
-                        $usuario->delete();
-                        $cantidad++;
+            $consulta = User::whereIn('rol', ['operador_regional', 'administrador_regional']);
+            if ($usuarioId !== null) {
+                $consulta->whereKey($usuarioId);
+            }
+
+            $consulta->lockForUpdate()->chunkById(100, function ($usuarios) use (&$cantidad): void {
+                foreach ($usuarios as $usuario) {
+                    $usuario->tokens()->delete();
+                    if (config('session.driver') === 'database') {
+                        DB::connection(config('session.connection'))->table(config('session.table'))
+                            ->where('user_id', $usuario->id)->delete();
                     }
-                });
+                    $usuario->forceFill(['remember_token' => null])->save();
+                    $usuario->delete();
+                    $cantidad++;
+                }
+            });
+            abort_if($usuarioId !== null && $cantidad === 0, 404, 'La cuenta regional no está disponible.');
 
             return $cantidad;
         });

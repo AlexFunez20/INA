@@ -18,6 +18,28 @@ class AdministracionRegionalTest extends TestCase
 
     protected bool $autenticado = false;
 
+    public function test_baja_individual_solo_afecta_la_cuenta_elegida(): void
+    {
+        $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);
+        $elegido = User::factory()->create(['rol' => 'operador_regional']);
+        $otro = User::factory()->create(['rol' => 'administrador_regional']);
+        $elegido->createToken('prueba');
+        $otro->createToken('prueba');
+
+        $this->actingAs($admin, 'web');
+        $ruta = '/api/v1/administracion/usuarios/';
+        $this->postJson($ruta.$elegido->id.'/baja', ['password' => 'incorrecta'])->assertUnprocessable();
+        $this->assertNotSoftDeleted($elegido);
+        $this->postJson($ruta.$admin->id.'/baja', ['password' => 'ClaveDePrueba123'])->assertNotFound();
+        $this->postJson($ruta.$elegido->id.'/baja', ['password' => 'ClaveDePrueba123'])
+            ->assertOk()->assertJsonPath('data.cantidad', 1);
+        $this->assertSoftDeleted($elegido);
+        $this->assertNotSoftDeleted($otro);
+        $this->assertSame(0, $elegido->tokens()->count());
+        $this->assertSame(1, $otro->tokens()->count());
+    }
+
+
     public function test_baja_masiva_exige_password_y_conserva_el_historial(): void
     {
         $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);
