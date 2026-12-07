@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref, watch } from 'vue';
 
 const props = defineProps({ modulo: String, csrf: String });
 const regionales = ref([]);
@@ -16,6 +16,8 @@ const bajaAbierta = ref(false);
 const cuentaBaja = ref(null);
 const adminPassword = ref('');
 const editingProfile = ref(false);
+const correoEditado = ref(false);
+const sufijoCorreo = ref(0);
 const form = reactive({ nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true, password: '', password_confirmation: '' });
 const regionalMode = computed(() => props.modulo === 'regionales');
 const faltaReemplazo = computed(() => cuentaBaja.value?.rol === 'administrador_general'
@@ -57,9 +59,31 @@ function openForm(item = null, password = false) {
     error.value = '';
     message.value = '';
     populate(item, password);
+    correoEditado.value = false;
+    sufijoCorreo.value = Math.floor(Math.random() * 900) + 100;
     dialog.value.showModal();
     formOpen.value = true;
 }
+
+watch(() => form.name, nombre => {
+    if (regionalMode.value || editing.value || resetting.value || correoEditado.value) return;
+
+    const partes = nombre.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().match(/[a-z]+/g) ?? [];
+    if (!partes.length) {
+        form.email = '';
+        return;
+    }
+
+    const [primero, segundo, tercero, cuarto] = partes;
+    const alias = cuarto
+        ? `${primero.slice(0, 3)}${segundo[0]}_${tercero}${cuarto[0]}`
+        : [primero.slice(0, 3), segundo && segundo + (tercero?.[0] ?? '')].filter(Boolean).join('_');
+    const ocupados = new Set(usuarios.value.map(usuario => usuario.email.toLowerCase()));
+    let sufijo = sufijoCorreo.value;
+    do {
+        form.email = `${alias.slice(0, 55)}${sufijo++}@ina.hn`;
+    } while (ocupados.has(form.email));
+});
 
 function cancelForm() {
     if (!busy.value) dialog.value.close();
@@ -163,7 +187,7 @@ onMounted(async () => {
                 <template v-else>
                     <template v-if="!resetting">
                         <label>Nombre<input v-model.trim="form.name" required></label>
-                        <label>Correo<input v-model.trim="form.email" type="email" required></label>
+                        <label>Correo<input v-model.trim="form.email" type="email" @input="correoEditado = true" required></label>
                         <label>Teléfono<input v-model.trim="form.telefono" type="tel" maxlength="30"></label>
                         <label v-if="form.rol !== 'administrador_general' || editingProfile">Regional<select v-model="form.regional_id" :required="!editingProfile"><option value="">{{ editingProfile ? 'Sin regional asignada' : 'Seleccioná una regional' }}</option><option v-for="item in regionales" :key="item.id" :value="item.id">{{ item.nombre }}</option></select></label>
                         <template v-if="!editingProfile">
