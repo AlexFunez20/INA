@@ -166,7 +166,7 @@ const columns = computed(() => ({
         ['tierra','Valor tierra'], ['gastos','Gastos adm.'], ['saldo','Saldo actual'], ['pagado','Valor pagado'],
         ['corte','Al'], ['dias','Días'], ['anios','Años'], ['cuota','Valor cuota'], ['mora','Mora']],
     aldia: [['nombre','Empresa'], ['expediente','Expediente'], ['rtn','RTN'], ['telefono','Teléfono'],
-        ['ordenes','Órdenes'], ['pagos_excel','Historial Excel'], ['saldo','Saldo registrado']],
+        ['ordenes','Órdenes'], ['pagos_excel','Historial'], ['saldo','Saldo registrado']],
     diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado_cobro','Estado']],
     tegus: [['expediente', 'Expediente'], ['beneficiario', 'Beneficiario'], ...vistasIp[vistaIp.value].campos],
     movimientos: [['fecha','Fecha'], ['expediente','Expediente'], ['tipo','Movimiento'], ['lugar','Procedencia o destino'], ['responsable','Responsable']],
