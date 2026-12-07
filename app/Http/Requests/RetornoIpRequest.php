@@ -16,6 +16,7 @@ class RetornoIpRequest extends FormRequest
     {
         return [
             'fecha' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'ubicacion' => ['nullable', 'string', 'max:150'],
             'observaciones' => ['nullable', 'string', 'max:1000'],
             'titulos' => ['required', 'array', 'min:1', 'max:200'],
             'titulos.*' => ['integer', 'distinct', Rule::exists('titulos', 'id')->whereNull('deleted_at')],

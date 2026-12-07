@@ -350,7 +350,9 @@ class ImportacionInventarioService
         if (! empty($datos['empresa']) && $titulo->beneficiario?->tipo === 'persona') {
             $titulo->beneficiario->update(['tipo' => 'empresa_campesina']);
         }
-        if (! empty($datos['tegus']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
+        if (! empty($datos['tegus']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA
+            && ! MovimientoInventario::where('titulo_id', $titulo->id)->where('tipo', 'retorno_ip')->exists()
+            && ! \App\Models\EnvioIpTitulo::where('titulo_id', $titulo->id)->whereNotNull('fecha_retorno')->exists()) {
             $titulo->estado = Titulo::ESTADO_EN_IP;
         } elseif (! empty($datos['entregado']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
             $titulo->estado = Titulo::ESTADO_ENTREGADO;

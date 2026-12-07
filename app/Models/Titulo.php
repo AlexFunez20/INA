@@ -24,6 +24,7 @@ class Titulo extends Model
 
     // El estado NO se puede modificar desde el formulario: lo cambian los movimientos.
     protected $fillable = [
+        'cartera_empresa_excel',
         'numero', 'expediente', 'beneficiario_id', 'municipio_id', 'tipo_titulo_id',
         'aldea', 'area_has', 'fecha_incoado', 'fecha_emision', 'valor_tierra', 'gastos_admon',
         'ubicacion_fisica', 'observaciones',

@@ -108,7 +108,14 @@ class TituloController extends Controller
             $titulo = Titulo::lockForUpdate()->findOrFail($titulo->id);
             abort_if($titulo->estado === Titulo::ESTADO_ENTREGADO, 422, 'El título ya fue entregado.');
 
-            $titulo->update($request->validated());
+            $datos = $request->validated();
+            if (isset($datos['cartera_empresa_excel'])) {
+                $datos['cartera_empresa_excel'] = array_replace(
+                    $titulo->cartera_empresa_excel ?? [],
+                    $datos['cartera_empresa_excel'],
+                );
+            }
+            $titulo->update($datos);
 
             return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título actualizado.');
         }, 3);

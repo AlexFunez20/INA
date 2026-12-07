@@ -1,4 +1,5 @@
 <script setup>
+import camposEacp from '../../campos-eacp.json';
 import { computed, nextTick, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import Balance from './Balance.vue';
 import ResumenMensual from './ResumenMensual.vue';
@@ -92,6 +93,8 @@ const login = reactive({ email: '', password: '' });
 const passwordVisible = ref(false);
 const cambioPassword = reactive({ password_actual: '', password: '', password_confirmation: '' });
 const importFile = ref(null);
+const registroEmpresa = ref(false);
+const datosEmpresa = reactive({});
 const importReview = ref(null);
 const importMessage = ref('');
 const canImport = computed(() => Boolean(session.value?.regional_id && !props.consultaRegional));
@@ -155,7 +158,7 @@ const actionPanel = ref('');
 const supplemental = ref([]);
 const operation = reactive({});
 const credit = computed(() => operation.forma_pago === 'credito');
-const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', numero: 'Editar N.º del título', entrega: 'Confirmar entrega del título'})[actionPanel.value]);
+const detailsAction = computed(() => ({movimientos: 'Movimientos del expediente', ip: 'Envíos al IP', abono: 'Registrar abono', orden: 'Crear orden de ingreso', municipio: 'Nuevo municipio', numero: 'Editar N.º del título', entrega: 'Confirmar entrega del título', cartera: 'Editar datos de cartera'})[actionPanel.value]);
 const order = ref(null);
 const payments = ref([]);
 const paymentConcepts = [
@@ -357,6 +360,11 @@ async function choose(view, updateUrl = true) {
     if (busy.value) return;
     if (updateUrl) updateLocation(sectionPaths[view]);
     page.value = view;
+    if (view !== 'tegus') tramiteIp.value = null;
+    if (view !== 'registrar') {
+        registroEmpresa.value = false;
+        Object.keys(datosEmpresa).forEach(campo => delete datosEmpresa[campo]);
+    }
     receipt.value = null;
     actionPanel.value = '';
     rows.value = [];
@@ -443,10 +451,43 @@ async function searchBeneficiaries() {
         if (beneficiaryOptions.value.length === 1) titleForm.beneficiario_id = beneficiaryOptions.value[0].id;
     });
 }
+const tramiteIp = ref(null);
+const opcionesIp = ref([]);
+const formularioIp = reactive({ expediente: '', titulo: '', fecha: '', referencia: '', responsable: '', ubicacion: '', observaciones: '' });
+const avisoIp = ref('');
+function abrirTramiteIp(tipo, titulo = null) {
+    avisoIp.value = '';
+    opcionesIp.value = [];
+    Object.assign(formularioIp, { expediente: '', titulo: titulo?.titulo_id ?? '', fecha: '', referencia: '',
+        responsable: session.value?.nombre ?? '', ubicacion: '', observaciones: '' });
+    tramiteIp.value = { tipo, titulo };
+}
+async function buscarIp() {
+    await run(async () => {
+        const filtros = new URLSearchParams({ expediente: formularioIp.expediente.trim() });
+        const { data } = await api('titulos?' + filtros);
+        opcionesIp.value = data.filter(titulo => ['en_existencia', 'pagado_no_entregado'].includes(titulo.estado));
+        formularioIp.titulo = opcionesIp.value.length === 1 ? opcionesIp.value[0].id : '';
+        avisoIp.value = opcionesIp.value.length ? '' : 'No se encontraron expedientes disponibles para enviar.';
+    });
+}
+async function guardarTramiteIp() {
+    await run(async () => {
+        const envio = tramiteIp.value.tipo === 'envio';
+        const { fecha, referencia, responsable, ubicacion, observaciones, titulo } = formularioIp;
+        const datos = { fecha, observaciones, titulos: [Number(titulo)], ...(envio ? { referencia, responsable } : { ubicacion }) };
+        const { message } = await api(envio ? 'ip/envios' : 'ip/retornos', { method: 'POST', body: JSON.stringify(datos) });
+        tramiteIp.value = null;
+        avisoIp.value = message;
+        await load();
+    });
+}
+
 async function registerCompany() {
     resetBeneficiary();
     titleForm.beneficiario_id = '';
     newBeneficiary.tipo = 'empresa_campesina';
+    registroEmpresa.value = true;
     await choose('registrar');
 }
 
@@ -457,8 +498,8 @@ async function saveTitle() {
         if (!titleForm.expediente.trim() || !titleForm.aldea.trim()) {
             throw new Error('Ingresá el expediente y la aldea.');
         }
-        if (titleForm.fecha_incoado && titleForm.fecha_emision && titleForm.fecha_emision <= titleForm.fecha_incoado) {
-            throw new Error('La fecha de emisión debe ser posterior a la fecha de incoación.');
+        if (titleForm.fecha_incoado && titleForm.fecha_emision && titleForm.fecha_emision < titleForm.fecha_incoado) {
+            throw new Error('La fecha de emisión debe ser igual o posterior a la fecha de incoación.');
         }
         if (beneficiaryMode.value === 'nuevo') {
             const body = Object.fromEntries(Object.entries(newBeneficiary).filter(([, value]) => value !== ''));
@@ -468,9 +509,15 @@ async function saveTitle() {
             beneficiaryMode.value = 'existente';
         }
         const payload = Object.fromEntries(Object.entries(titleForm).filter(([, value]) => value !== ''));
+        if (registroEmpresa.value || newBeneficiary.tipo === 'empresa_campesina') {
+            const cartera = Object.fromEntries(Object.entries(datosEmpresa).filter(([, valor]) => valor !== '' && valor != null));
+            if (Object.keys(cartera).length) payload.cartera_empresa_excel = cartera;
+        }
         await api('titulos', { method: 'POST', body: JSON.stringify(payload) });
         Object.keys(titleForm).forEach(key => { titleForm[key] = ''; });
         resetBeneficiary();
+        registroEmpresa.value = false;
+        Object.keys(datosEmpresa).forEach(campo => delete datosEmpresa[campo]);
         saved = true;
     });
     if (saved) await choose('panel');
@@ -518,6 +565,13 @@ async function showAction(action) {
         operation.destino = record.value.beneficiario?.nombre ?? '';
     }
     if (action === 'numero') operation.numero = record.value.numero ?? '';
+    if (action === 'cartera') {
+        operation.ina_fecha = record.value.registro_ina?.fecha ?? '';
+        operation.fecha_emision = record.value.fecha_emision ?? '';
+        operation.cartera_empresa_excel = Object.fromEntries(
+            ['pagado', 'a_pagar', 'cuotas'].map(campo => [campo, record.value.cartera_empresa_excel?.[campo] ?? '']),
+        );
+    }
     if (action === 'orden') {
         operation.forma_pago = 'contado';
         operation.fecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Tegucigalpa' }).format(new Date());
@@ -564,6 +618,11 @@ async function saveAction() {
                 method: 'POST',
                 body: JSON.stringify({ ...operation, titulos: [record.value.id] }),
             });
+            refresh = true;
+            return;
+        }
+        if (action === 'cartera') {
+            await api('titulos/' + record.value.id, { method: 'PATCH', body: JSON.stringify(operation) });
             refresh = true;
             return;
         }
@@ -748,6 +807,7 @@ watch(busy, loading => {
                     <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
                     <button v-if="!consultaRegional" class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
                 </div>
+                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="abrirTramiteIp('envio')">Agregar título a Tegus</button>
                 <button v-if="!consultaRegional && page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>
                 <button v-if="page === 'municipios' && (preview || session.rol === 'administrador_general')" class="primary" :disabled="busy" @click="showAction('municipio')">Nuevo municipio</button>
                 <form v-if="page === 'resumen'" class="filtros-resumen" aria-label="Período del resumen" @submit.prevent="run(load)">
@@ -894,6 +954,16 @@ watch(busy, loading => {
                         <label><span>Fecha <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.ina_fecha" type="date" required></label>
                     </div>
                 </fieldset>
+                <fieldset v-if="registroEmpresa || newBeneficiary.tipo === 'empresa_campesina'" class="card registro-seccion">
+                    <legend>Cartera de la empresa campesina</legend>
+                    <div class="title-form">
+                        <label v-for="([etiqueta, tipo], campo) in camposEacp" :key="campo">{{ etiqueta }}
+                            <input v-model="datosEmpresa[campo]" :type="['monto','entero'].includes(tipo) ? 'number' : tipo"
+                                :min="tipo === 'monto' ? 0 : tipo === 'entero' ? 1 : undefined"
+                                :step="tipo === 'monto' ? 0.01 : tipo === 'entero' ? 1 : undefined" maxlength="255">
+                        </label>
+                    </div>
+                </fieldset>
                 <div class="form-actions"><button class="primary" :disabled="busy || preview">Guardar título</button><button type="button" class="link" @click="choose('panel')">Volver al panel</button></div>
             </form>
             <template v-else-if="page === 'expediente'">
@@ -907,6 +977,7 @@ watch(busy, loading => {
                     <div class="expediente-actions">
                         <button v-if="!consultaRegional && !preview && record.estado === 'pagado_no_entregado' && order && Number(order.saldo) === 0" type="button" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('entrega')">Marcar como entregado</button>
                         <button v-if="!consultaRegional && !preview" type="button" class="link" :disabled="record.estado === 'entregado' || busy" @click="showAction('numero')">Editar N.º del título</button>
+                        <button v-if="!consultaRegional && !preview && record.beneficiario?.tipo === 'empresa_campesina'" type="button" class="link" :disabled="['entregado', 'anulado'].includes(record.estado) || busy" @click="showAction('cartera')">Editar datos de cartera</button>
                         <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('movimientos')">Ver movimientos</button>
                         <button v-if="!consultaRegional && order && Number(order.saldo) > 0" class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('abono')">Registrar abono</button>
                         <button class="primary" :disabled="record.estado === 'entregado' || busy" @click="showAction('ip')">Ver envíos al IP</button>
@@ -928,6 +999,17 @@ watch(busy, loading => {
                             <label>N.º del título<input v-model="operation.numero" type="number" min="1" max="4294967295" step="1" required></label>
                             <div class="form-actions">
                                 <button class="primary" :disabled="busy">Guardar número</button>
+                                <button type="button" class="link" :disabled="busy" @click="actionPanel = ''">Cancelar</button>
+                            </div>
+                        </form>
+                        <form v-else-if="actionPanel === 'cartera'" class="title-form" @submit.prevent="saveAction">
+                            <label>Fecha del título<input v-model="operation.fecha_emision" type="date"></label>
+                            <label>Fecha de registro en el INA<input v-model="operation.ina_fecha" type="date"></label>
+                            <label>Valor pagado según el Excel<input v-model="operation.cartera_empresa_excel.pagado" type="number" min="0" step="0.01"></label>
+                            <label>A pagar<input v-model="operation.cartera_empresa_excel.a_pagar" type="number" min="0" step="0.01"></label>
+                            <label>Cuotas<input v-model="operation.cartera_empresa_excel.cuotas" type="number" min="1" step="1"></label>
+                            <div class="form-actions">
+                                <button class="primary" :disabled="busy">Guardar datos</button>
                                 <button type="button" class="link" :disabled="busy" @click="actionPanel = ''">Cancelar</button>
                             </div>
                         </form>
@@ -1004,11 +1086,31 @@ watch(busy, loading => {
                 </form>
                 <p v-if="page === 'diario' && dayTotals">Recibos activos {{ dayTotals.recibos }} · Anulados {{ dayTotals.anulados }} · Total {{ money(dayTotals.total) }}</p>
                 <p v-if="page === 'tegus'">Envíos al Instituto de la Propiedad pendientes de retorno.</p>
+                <p v-if="page === 'tegus' && avisoIp" role="status">{{ avisoIp }}</p>
+                <section v-if="page === 'tegus' && tramiteIp" class="card">
+                    <h2>{{ tramiteIp.tipo === 'envio' ? 'Agregar título a Tegus' : 'Retornar al inventario · ' + tramiteIp.titulo.expediente }}</h2>
+                    <form v-if="tramiteIp.tipo === 'envio'" class="filters" @submit.prevent="buscarIp">
+                        <label>Buscar expediente<input v-model.trim="formularioIp.expediente" required></label>
+                        <button class="primary" :disabled="busy">Buscar</button>
+                    </form>
+                    <form class="title-form" @submit.prevent="guardarTramiteIp">
+                        <template v-if="tramiteIp.tipo === 'envio'">
+                            <label>Expediente<select v-model="formularioIp.titulo" required><option value="">Seleccioná un expediente</option><option v-for="titulo in opcionesIp" :key="titulo.id" :value="titulo.id">{{ titulo.expediente }} · {{ titulo.beneficiario?.nombre }}</option></select></label>
+                            <label>Referencia<input v-model.trim="formularioIp.referencia" required maxlength="100"></label>
+                            <label>Responsable<input v-model.trim="formularioIp.responsable" required maxlength="150"></label>
+                        </template>
+                        <label v-else>Nueva ubicación en el inventario<input v-model.trim="formularioIp.ubicacion" required maxlength="150"></label>
+                        <label>{{ tramiteIp.tipo === 'envio' ? 'Fecha de envío' : 'Fecha de retorno' }}<input v-model="formularioIp.fecha" type="date" required></label>
+                        <label>Observaciones<input v-model.trim="formularioIp.observaciones" maxlength="1000"></label>
+                        <div class="form-actions"><button class="primary" :disabled="busy">{{ tramiteIp.tipo === 'envio' ? 'Registrar envío' : 'Confirmar retorno' }}</button><button type="button" class="link" :disabled="busy" @click="tramiteIp = null">Cancelar</button></div>
+                    </form>
+                </section>
+
                 <p v-if="!rows.length">{{ preview ? 'Sin registros de ejemplo para esta vista.' : 'No hay registros para mostrar.' }}</p>
                 <div v-else class="table-wrap" :class="{ 'company-ledger': page === 'empresas' }"><table>
                     <thead>
-                        <tr v-if="page === 'empresas'"><th colspan="13" scope="colgroup">Cartera de empresas campesinas</th><th colspan="5" scope="colgroup">Cálculo de la mora</th></tr>
-                        <tr><th v-if="page === 'empresas'" scope="col">N.º</th><th v-for="[key, label] in columns" :key="key" scope="col">{{ label }}</th></tr>
+                        <tr v-if="page === 'empresas'"><th colspan="13" scope="colgroup">Cartera de empresas campesinas</th><th colspan="5" scope="colgroup">Cálculo de la mora</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
+                        <tr><th v-if="page === 'empresas'" scope="col">N.º</th><th v-for="[key, label] in columns" :key="key" scope="col">{{ label }}</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
                     </thead>
                     <tbody><tr v-for="(item, index) in rows" :key="item.id ?? index">
                         <td v-if="page === 'empresas'">{{ ((pager?.current_page ?? 1) - 1) * (pager?.per_page ?? 25) + index + 1 }}</td>
@@ -1018,6 +1120,7 @@ watch(busy, loading => {
                             <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>
                         </td>
+                        <td v-if="page === 'tegus' && !consultaRegional && !preview"><button type="button" class="link" :disabled="busy" @click="abrirTramiteIp('retorno', item)">Mover al inventario</button></td>
                     </tr></tbody>
                 </table></div>
                 <section v-if="page === 'diario' && receipt" class="card">

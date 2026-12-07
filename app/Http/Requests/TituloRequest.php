@@ -67,7 +67,19 @@ class TituloRequest extends FormRequest
         $req = $this->isMethod('post') ? 'required' : 'sometimes';
         $id = $this->route('titulo')?->id;
 
-        return [
+        $camposEmpresa = json_decode(file_get_contents(resource_path('campos-eacp.json')), true, flags: JSON_THROW_ON_ERROR);
+        $reglasEmpresa = [];
+        foreach ($camposEmpresa as $campo => [, $tipo]) {
+            $reglasEmpresa["cartera_empresa_excel.{$campo}"] = ['nullable', ...match ($tipo) {
+                'monto' => ['numeric', 'min:0', 'max:999999999999.99'],
+                'entero' => ['integer', 'min:1', 'max:1000000'],
+                'date' => ['date_format:Y-m-d'],
+                default => ['string', 'max:255'],
+            }];
+        }
+
+        return $reglasEmpresa + [
+            'cartera_empresa_excel' => ['sometimes', 'array:'.implode(',', array_keys($camposEmpresa))],
             'numero' => ['nullable', 'integer', 'min:1'],
             'expediente' => [$req, 'string', 'max:50',
                 Rule::unique('titulos', 'expediente')->ignore($id)->whereNull('deleted_at')],

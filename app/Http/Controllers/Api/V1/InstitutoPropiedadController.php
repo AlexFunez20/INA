@@ -82,6 +82,11 @@ class InstitutoPropiedadController extends Controller
         $ids = $datos['titulos'];
 
         $retornados = DB::transaction(function () use ($datos, $ids) {
+            $titulos = Titulo::whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+            if ($titulos->count() !== count($ids) || $titulos->pluck('regional_id')->unique()->count() !== 1) {
+                throw ValidationException::withMessages(['titulos' => 'Seleccione títulos de una misma regional autorizada.']);
+            }
+
             $abiertos = EnvioIpTitulo::query()
                 ->with(['envio', 'titulo'])
                 ->whereIn('titulo_id', $ids)
@@ -92,12 +97,12 @@ class InstitutoPropiedadController extends Controller
 
             $errores = [];
 
-            foreach (Titulo::whereIn('id', $ids)->get() as $titulo) {
+            foreach ($titulos as $titulo) {
                 $abierto = $abiertos->get($titulo->id);
 
-                if (! $abierto || $titulo->estado !== Titulo::ESTADO_EN_IP) {
+                if ($titulo->estado !== Titulo::ESTADO_EN_IP || (! $abierto && ! $titulo->importado_inventario)) {
                     $errores[] = "El expediente {$titulo->expediente} no está en el IP.";
-                } elseif ($datos['fecha'] < $abierto->envio->fecha->format('Y-m-d')) {
+                } elseif ($abierto && $datos['fecha'] < $abierto->envio->fecha->format('Y-m-d')) {
                     $errores[] = "El expediente {$titulo->expediente} se envió el {$abierto->envio->fecha->format('Y-m-d')}: la fecha de retorno no puede ser anterior.";
                 }
             }
@@ -114,9 +119,23 @@ class InstitutoPropiedadController extends Controller
             }
 
             // Un solo cambio de estado por título (y una sola fila en el historial): el que le toca según el pago.
-            Titulo::whereIn('id', $ids)->get()->each(fn (Titulo $t) => $t->forceFill(['estado' => $t->estadoSegunPago()])->save());
+            foreach ($titulos as $titulo) {
+                $titulo->forceFill(['estado' => $titulo->estadoSegunPago()]);
+                if (isset($datos['ubicacion'])) {
+                    $titulo->ubicacion_fisica = $datos['ubicacion'];
+                }
+                $titulo->save();
 
-            return $abiertos->count();
+                if (! $abiertos->has($titulo->id)) {
+                    \App\Models\MovimientoInventario::firstOrCreate(['titulo_id' => $titulo->id, 'tipo' => 'retorno_ip'], [
+                        'fecha' => $datos['fecha'], 'lugar' => $titulo->ubicacion_fisica ?? 'Regional',
+                        'responsable' => auth()->user()?->name ?? 'Operador regional',
+                        'observaciones' => $datos['observaciones'] ?? null,
+                    ]);
+                }
+            }
+
+            return $titulos->count();
         });
 
         return $this->success(['titulos_retornados' => $retornados], 'Retorno registrado.');

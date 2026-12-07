@@ -37,6 +37,7 @@ class TituloResource extends JsonResource
             'saldo_pendiente' => $this->whenLoaded('ordenIngresoVigente', fn ($orden) => $orden->saldo()),
             'ubicacion_fisica' => $this->ubicacion_fisica,
             'observaciones' => $this->observaciones,
+            'cartera_empresa_excel' => $this->cartera_empresa_excel,
             'motivo_anulacion' => $this->motivo_anulacion,
             'registro_propiedad' => [
                 'numero' => $this->reg_prop_numero,

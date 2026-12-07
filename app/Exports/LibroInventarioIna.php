@@ -134,13 +134,21 @@ class LibroInventarioIna implements WithMultipleSheets
         $orden = $titulo->ordenIngresoVigente;
 
         $cartera = $titulo->datosCarteraEmpresa();
+        $detalle = $titulo->cartera_empresa_excel ?? [];
+        $fechaDetalle = fn (string $campo) => isset($detalle[$campo])
+            ? $this->fecha(\Illuminate\Support\Carbon::parse($detalle[$campo])) : null;
+
         return [null, $fila[0], $fila[1], $fila[3] ?: $fila[26], $fila[2], $fila[4], $fila[5],
-            $titulo->beneficiario?->sexo, (float) $cartera['original'], $cartera['cuotas'], $fila[7], null, $fila[6], $fila[8],
-            $this->fecha($orden?->fecha), $orden?->forma_pago, $cartera['tierra'], $cartera['gastos'], $cartera['saldo'],
+            $titulo->beneficiario?->sexo, (float) $cartera['original'], $cartera['cuotas'], $fechaDetalle('fecha_expediente'), $detalle['tipo_cuota'] ?? null, $fila[6], $fila[8],
+            $fechaDetalle('fecha_factura') ?? $this->fecha($orden?->fecha), $detalle['forma_pago'] ?? $orden?->forma_pago, $cartera['tierra'], $cartera['gastos'], $cartera['saldo'],
             $cartera['pagado'] === null ? null : (float) $cartera['pagado'],
             $this->fecha($cartera['corte']), $cartera['dias'], $cartera['anios'], $cartera['cuota'], $cartera['mora'], $fila[25],
-            null, null, null, null, $fila[28], null, null, null, null, null, null, null, null,
-            $fila[18], null, null, $fila[19], $fila[21], $fila[22], $fila[20], $fila[25]];
+            $detalle['modalidad'] ?? null, $detalle['fondo'] ?? null, $detalle['tramite'] ?? null, $fila[7],
+            $fila[28], $detalle['objeto'] ?? null, $detalle['grupo'] ?? null, $detalle['organizacion'] ?? null,
+            $detalle['personeria'] ?? null, $detalle['naturaleza'] ?? null, $detalle['prima'] ?? null,
+            $fechaDetalle('vence'), $detalle['vencido'] ?? null,
+            $fila[18], $detalle['protocolo'] ?? null, $detalle['folio'] ?? null, $fila[19],
+            $fila[21], $fila[22], $detalle['registro_agrario'] ?? $fila[20], $fila[25]];
     }
 
     private function libroDiario(): iterable
