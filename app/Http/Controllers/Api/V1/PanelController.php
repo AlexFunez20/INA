@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\EnvioIpTitulo;
 use App\Models\MovimientoInventario;
+use App\Models\OrdenIngreso;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
 use Carbon\Carbon;
@@ -45,8 +46,15 @@ class PanelController extends Controller
             ->whereHas('envio', fn ($e) => $e->whereDate('fecha', '<', $limite))
             ->count();
 
-        // La deuda sale del mismo cálculo que usa GET deuda/total, para que las cifras coincidan.
         $d = $deuda->total()->getData(true)['data'];
+        $sinOrden = Titulo::query()
+            ->whereIn('estado', [Titulo::ESTADO_EN_EXISTENCIA, Titulo::ESTADO_EN_IP])
+            ->whereDoesntHave('ordenIngresoVigente')
+            ->whereRaw('valor_tierra + gastos_admon > 0')
+            ->sum(Titulo::query()->getConnection()->raw('valor_tierra + gastos_admon'));
+        $saldoCartera = OrdenIngreso::aMonto(
+            OrdenIngreso::centavos($d['deuda']['total']) + OrdenIngreso::centavos($sinOrden),
+        );
 
         return $this->success([
             'fecha' => Carbon::now('America/Tegucigalpa')->toDateString(),
@@ -60,6 +68,7 @@ class PanelController extends Controller
                 'pasados_de_plazo' => $pasadosDePlazo,
                 'plazo_dias' => (int) config('ip.plazo_dias'),
             ],
+            'saldo_cartera' => $saldoCartera,
             'deuda' => [
                 'total' => $d['deuda']['total'],
                 'total_sin_otros_ingresos' => $d['deuda']['total_sin_otros_ingresos'],

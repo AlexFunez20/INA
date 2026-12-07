@@ -914,7 +914,7 @@ watch(busy, loading => {
             <p v-if="error" role="alert" class="error">{{ error }}</p>
             <p v-if="busy" role="status">Cargando…</p>
             <div v-if="page === 'panel'" class="metrics">
-                <div v-for="[label, value] in [['En existencia', metrics.titulos?.en_existencia], ['En el IP', metrics.titulos?.en_ip], ['Saldo de cartera', money(metrics.deuda?.total)]]" :key="label" class="card">
+                <div v-for="[label, value] in [['En existencia', metrics.titulos?.en_existencia], ['En el IP', metrics.titulos?.en_ip], ['Saldo de cartera', money(metrics.saldo_cartera ?? metrics.deuda?.total)]]" :key="label" class="card">
                     <small>{{ label }}</small><strong>{{ value ?? '—' }}</strong>
                 </div>
             </div>

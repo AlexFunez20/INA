@@ -126,11 +126,19 @@ class PanelTest extends TestCase
             }
         }
 
+        $this->titulo(['valor_tierra' => 500, 'gastos_admon' => 0]);
+        $this->titulo(['valor_tierra' => 100, 'gastos_admon' => 15.25], Titulo::ESTADO_EN_IP);
+        $this->titulo([], Titulo::ESTADO_ENTREGADO);
+        $this->titulo([], Titulo::ESTADO_PAGADO_NO_ENTREGADO);
+        $this->titulo([], Titulo::ESTADO_ANULADO);
+        $this->titulo()->delete();
+
         $deuda = $this->getJson('/api/v1/deuda/total')->json('data');
 
         $this->getJson('/api/v1/panel')
             ->assertOk()
             ->assertJsonPath('data.deuda.ordenes_vigentes', 2)
+            ->assertJsonPath('data.saldo_cartera', '1915.25')
             ->assertJsonPath('data.deuda.total', '1300.00')
             ->assertJsonPath('data.deuda.total', $deuda['deuda']['total'])
             ->assertJsonPath('data.deuda.total_sin_otros_ingresos', $deuda['deuda']['total_sin_otros_ingresos']);
