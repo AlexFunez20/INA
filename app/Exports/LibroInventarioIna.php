@@ -5,6 +5,7 @@ namespace App\Exports;
 use App\Http\Controllers\Api\V1\MoraController;
 use App\Http\Controllers\Api\V1\ResumenMensualController;
 use App\Models\Abono;
+use App\Models\EmpresaAlDiaExcel;
 use App\Models\MovimientoInventario;
 use App\Models\OrdenIngreso;
 use App\Models\Titulo;
@@ -73,7 +74,7 @@ class LibroInventarioIna implements WithMultipleSheets
                         $orden->numero, (float) $titulo->area_has, (float) $orden->saldo(),
                         (float) $orden->valor_tierra, (float) $orden->gastos_admon,
                         (float) $orden->valor_tierra + (float) $orden->gastos_admon];
-                }),
+                })->concat($this->empresasAlDiaExcel()),
             'TITULOS EN TEGUS' => $porEstado->get(Titulo::ESTADO_EN_IP, collect())->map(function (Titulo $titulo) {
                 $fila = $this->inventario->map($titulo);
 
@@ -130,6 +131,21 @@ class LibroInventarioIna implements WithMultipleSheets
             $nombre, $hoja, $datos[$nombre] ?? [], $encabezados[$nombre] ?? [], $estilos,
             consolidado: $this->consolidado && $nombre === 'INVENTARIO',
         ))->values()->all();
+    }
+
+    private function empresasAlDiaExcel(): iterable
+    {
+        foreach (EmpresaAlDiaExcel::query()->orderBy('id')->cursor() as $empresa) {
+            foreach ($empresa->filas as $fila) {
+                yield [
+                    $fila['numero'], $fila['cabecera'] ? $empresa->nombre : null,
+                    $fila['cabecera'] ? $empresa->expediente : null,
+                    $fila['fecha'] === null ? null : $this->fecha(Carbon::parse($fila['fecha'])),
+                    $fila['referencia'], $fila['area'], $fila['saldo_inicial'],
+                    $fila['tierra'], $fila['gastos'], $fila['total'],
+                ];
+            }
+        }
     }
 
     private function fecha(mixed $fecha): ?float

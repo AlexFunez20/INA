@@ -149,12 +149,33 @@ class InventarioExcelTest extends TestCase
             'mora' => 200, 'saldo' => 150,
         ]])->save();
 
+        $this->app['request']->attributes->set('regional_id', $sede->id);
+        $importador = app(\App\Services\ImportacionInventarioService::class);
+        $datos = $importador->analizar([], complementos: ['empresas_al_dia' => [
+            [1, 'Empresa de prueba', 'EMP-PAGO', null, null, 12, 200, null, 25, 200],
+            [null, null, null, '2025-02-01', '0081', null, null, 40, 0, 160],
+        ]]);
+        $this->assertTrue($datos['resultado']['puede_confirmar']);
+        $importador->importar($datos['filas']);
+        $importador->importar($datos['filas']);
+        $this->assertDatabaseCount('empresas_al_dia_excel', 1);
+        $this->getJson('/api/v1/empresas-al-dia')->assertOk()
+            ->assertJsonPath('data.0.expediente', 'EMP-PAGO')
+            ->assertJsonPath('data.0.pagos_excel.0.referencia', '0081');
+        $this->assertDatabaseCount('abonos', 0);
+
         foreach ([$operador, $admin] as $cuenta) {
             Sanctum::actingAs($cuenta);
             $ruta = $cuenta->is($admin) ? '/api/v1/administracion/consulta/inventario/excel?consolidado=1'
                 : '/api/v1/inventario/excel';
             $descarga = $this->get($ruta)->assertOk();
-            $tegus = IOFactory::load($descarga->baseResponse->getFile()->getPathname())->getSheetByName('TITULOS EN TEGUS');
+            $libro = IOFactory::load($descarga->baseResponse->getFile()->getPathname());
+            $tegus = $libro->getSheetByName('TITULOS EN TEGUS');
+            $alDia = $libro->getSheetByName('EMPRESAS AL DIA CON LOS PAGOS');
+            $filaEmpresa = array_search('EMP-PAGO', array_column($alDia->toArray(), 2), true);
+            $this->assertIsInt($filaEmpresa);
+            $this->assertSame('0081', $alDia->getCell('E'.($filaEmpresa + 2))->getValue());
+            $this->assertEquals(160, $alDia->getCell('J'.($filaEmpresa + 2))->getValue());
             $fila = array_search('EXP-IP', array_column($tegus->toArray(), 2), true);
             $this->assertIsInt($fila);
             $fila++;

@@ -79,7 +79,12 @@ class ImportacionController extends Controller
 
         Cache::forget($this->llave($token));
 
-        return $this->success($creados, "Importación terminada: {$creados['titulos']} títulos cargados.", 201);
+        $mensaje = "Importación terminada: {$creados['titulos']} títulos cargados.";
+        if (isset($creados['empresas_al_dia'])) {
+            $mensaje .= " {$creados['empresas_al_dia']} expedientes de empresas al día procesados.";
+        }
+
+        return $this->success($creados, $mensaje, 201);
     }
 
     private function llave(string $token): string

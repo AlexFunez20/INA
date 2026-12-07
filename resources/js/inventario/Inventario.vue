@@ -165,7 +165,8 @@ const columns = computed(() => ({
         ['original','Valor original'], ['cuotas','Cuotas'], ['area','Área (ha)'], ['emision','Fecha del título'],
         ['tierra','Valor tierra'], ['gastos','Gastos adm.'], ['saldo','Saldo actual'], ['pagado','Valor pagado'],
         ['corte','Al'], ['dias','Días'], ['anios','Años'], ['cuota','Valor cuota'], ['mora','Mora']],
-    aldia: [['nombre','Empresa'], ['rtn','RTN'], ['telefono','Teléfono'], ['ordenes','Órdenes'], ['saldo','Saldo de tierra y gastos']],
+    aldia: [['nombre','Empresa'], ['expediente','Expediente'], ['rtn','RTN'], ['telefono','Teléfono'],
+        ['ordenes','Órdenes'], ['pagos_excel','Historial Excel'], ['saldo','Saldo registrado']],
     diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado_cobro','Estado']],
     tegus: [['expediente', 'Expediente'], ['beneficiario', 'Beneficiario'], ...vistasIp[vistaIp.value].campos],
     movimientos: [['fecha','Fecha'], ['expediente','Expediente'], ['tipo','Movimiento'], ['lugar','Procedencia o destino'], ['responsable','Responsable']],
@@ -1229,6 +1230,20 @@ watch(busy, loading => {
                                 {{ item.corte }} <small>(corte Excel)</small>
                             </template>
                             <button v-else-if="['tegus', 'empresas'].includes(page) && key === 'expediente'" type="button" class="link" :disabled="busy" @click="page === 'empresas' ? openCompanyRecord(item) : openRecord({ id: item.titulo_id ?? item.id })">{{ item[key] }}</button>
+                            <template v-else-if="page === 'aldia' && key === 'pagos_excel'">
+                                <details v-if="item.pagos_excel?.length" class="historial-excel">
+                                    <summary>{{ item.pagos_excel.length }} registros</summary>
+                                    <ul>
+                                        <li v-for="(pago, indice) in item.pagos_excel" :key="indice">
+                                            {{ [pago.fecha, pago.referencia ? 'Ingreso ' + pago.referencia : null,
+                                                pago.tierra != null ? 'Tierra ' + money(pago.tierra) : null,
+                                                pago.gastos != null ? 'Gastos ' + money(pago.gastos) : null,
+                                                pago.total != null ? 'Saldo ' + money(pago.total) : null].filter(Boolean).join(' · ') }}
+                                        </li>
+                                    </ul>
+                                </details>
+                                <span v-else>{{ item.pagos_excel ? 'Sin movimientos' : '—' }}</span>
+                            </template>
                             <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>
                         </td>

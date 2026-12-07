@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\EmpresaAlDiaExcel;
 use App\Models\OrdenIngreso;
 use App\Models\Titulo;
 use App\Services\MoraService;
@@ -207,7 +208,21 @@ class MoraController extends Controller
                 ];
             })->sortBy('nombre')->values();
 
-        return $this->success($filas);
+        $historicas = EmpresaAlDiaExcel::query()->get()->map(function (EmpresaAlDiaExcel $empresa): array {
+            $filas = collect($empresa->filas);
+            $pagos = $filas->where('cabecera', false)->values();
+
+            return [
+                'id' => 'excel-'.$empresa->id,
+                'nombre' => $empresa->nombre,
+                'expediente' => $empresa->expediente,
+                'pagos_excel' => $pagos,
+                'saldo' => $filas->pluck('total')->filter(fn ($valor) => $valor !== null)->last()
+                    ?? $filas->first()['saldo_inicial'] ?? null,
+            ];
+        });
+
+        return $this->success($filas->concat($historicas)->sortBy('nombre')->values());
     }
 
     private function presentar(array $f): array

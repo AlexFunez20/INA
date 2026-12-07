@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Beneficiario;
+use App\Models\EmpresaAlDiaExcel;
+use App\Models\Regional;
 use App\Models\MovimientoInventario;
 use App\Models\Municipio;
 use App\Models\TipoTitulo;
@@ -36,6 +38,7 @@ class ImportacionInventarioService
         $columnas = $this->indicesDeColumnas();
         [$hoja, $metadatos] = $this->prepararComplementos($hoja, $complementos);
         $esLibro = (bool) array_filter($complementos);
+        $empresasAlDia = $this->leerEmpresasAlDia($complementos['empresas_al_dia'] ?? []);
         $inicio = $this->filaInicial($hoja, $columnas['expediente']);
 
         $existentes = Titulo::pluck('expediente')->mapWithKeys(fn ($e) => [$this->clave($e) => true])->all();
@@ -132,10 +135,13 @@ class ImportacionInventarioService
         $resultado = $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja, $encabezados);
         $resultado['resumen']['para_actualizar'] = count($actualizaciones);
         $resultado['resumen']['empresas_omitidas'] = $omitidasEmpresas;
-        $resultado['puede_confirmar'] = ($prueba || $errores === []) && ($validas !== [] || $actualizaciones !== []);
+        $resultado['resumen']['empresas_al_dia'] = count($empresasAlDia);
+        $resultado['puede_confirmar'] = ($prueba || $errores === [])
+            && ($validas !== [] || $actualizaciones !== [] || $empresasAlDia !== []);
 
         return [
-            'filas' => [...$validas, ...array_values($actualizaciones)],
+            'filas' => [...$validas, ...array_values($actualizaciones),
+                ...($empresasAlDia === [] ? [] : [['empresas_al_dia' => $empresasAlDia]])],
             'resultado' => $resultado + ['avisos' => $avisos, 'modo_prueba' => $prueba],
         ];
     }
@@ -154,6 +160,17 @@ class ImportacionInventarioService
             $existentes = Titulo::pluck('expediente', 'id')->mapWithKeys(fn ($e, $id) => [$this->clave($e) => $id])->all();
 
             foreach ($filas as $f) {
+                if (isset($f['empresas_al_dia'])) {
+                    $regional = request()->attributes->get('regional_id') ?? Regional::query()->oldest('id')->value('id');
+                    $registros = array_map(fn ($empresa) => [
+                        'regional_id' => $regional, 'expediente' => $empresa['expediente'],
+                        'nombre' => $empresa['nombre'], 'filas' => json_encode($empresa['filas'], JSON_THROW_ON_ERROR),
+                    ], $f['empresas_al_dia']);
+                    EmpresaAlDiaExcel::upsert($registros, ['regional_id', 'expediente'], ['nombre', 'filas']);
+                    $creados['empresas_al_dia'] = count($registros);
+
+                    continue;
+                }
                 if (isset($existentes[$this->clave($f['expediente'])])) {
                     $creados['omitidos_ya_existentes']++;
                     if (isset($f['complementos'])) {
@@ -351,6 +368,51 @@ class ImportacionInventarioService
         }
 
         return [$hoja, $metadatos];
+    }
+
+    private function leerEmpresasAlDia(array $hoja): array
+    {
+        $empresas = [];
+        $expediente = null;
+
+        foreach ($hoja as $fila) {
+            $nombre = $this->texto($fila[1] ?? null);
+            $codigo = $this->texto($fila[2] ?? null);
+            $numero = $fila[0] ?? null;
+
+            if ($nombre !== null || $codigo !== null || $numero !== null) {
+                $expediente = null;
+                if (is_numeric($numero) && $nombre !== null && $codigo !== null
+                    && mb_strlen($nombre) <= 200 && mb_strlen($codigo) <= 50
+                    && ! $this->esSubtotal($nombre) && ! $this->esSubtotal($codigo)) {
+                    $expediente = $this->clave($codigo);
+                    $empresas[$expediente] ??= ['expediente' => $codigo, 'nombre' => $nombre, 'filas' => []];
+                }
+            }
+
+            if ($expediente === null) {
+                continue;
+            }
+            $fallas = [];
+            $datos = [
+                'numero' => $nombre !== null ? (int) $numero : null,
+                'fecha' => $this->fecha($fila[3] ?? null, 'Fecha del pago', $fallas),
+                'referencia' => $this->texto($fila[4] ?? null),
+            ];
+            foreach (['area' => 5, 'saldo_inicial' => 6, 'tierra' => 7, 'gastos' => 8, 'total' => 9] as $campo => $columna) {
+                $celda = $fila[$columna] ?? null;
+                $fallas = [];
+                $datos[$campo] = $this->texto($celda) === null ? null : $this->decimal($celda, $campo, $fallas, $campo === 'area' ? 6 : 2);
+                if ($fallas) {
+                    $datos[$campo] = null;
+                }
+            }
+            if (array_filter($datos, fn ($valor) => $valor !== null) !== []) {
+                $empresas[$expediente]['filas'][] = $datos + ['cabecera' => $nombre !== null];
+            }
+        }
+
+        return array_values($empresas);
     }
 
     private function leerCarteraEmpresa(array $fila): array
