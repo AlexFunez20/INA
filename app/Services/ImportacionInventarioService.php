@@ -258,21 +258,9 @@ class ImportacionInventarioService
             $expediente = $this->clave($codigo);
             $metadatos[$expediente]['empresa'] = true;
             if ($ingresoEmpresa === null) {
-                $fallasFecha = [];
-                $fechaAl = $this->fecha($fila[20] ?? null, 'Fecha AL', $fallasFecha);
-                if ($fechaAl !== null) {
-                    $metadatos[$expediente]['cartera']['fecha_al_excel'] ??= $fechaAl;
-                }
-                foreach (['a_pagar' => 8, 'cuotas' => 9, 'pagado' => 19] as $campo => $columna) {
-                    $celda = $fila[$columna] ?? null;
-                    if ($this->texto($celda) === null) {
-                        continue;
-                    }
-                    $fallas = [];
-                    $valor = $this->decimal($celda, $campo, $fallas, 2);
-                    if (! $fallas && ($campo !== 'cuotas' || ($valor >= 0 && floor($valor) === $valor))) {
-                        $metadatos[$expediente]['cartera'][$campo] ??= $campo === 'cuotas' ? (int) $valor : $valor;
-                    }
+                $cartera = $this->leerCarteraEmpresa($fila);
+                if ($cartera !== []) {
+                    $metadatos[$expediente]['cartera'] = ($metadatos[$expediente]['cartera'] ?? []) + $cartera;
                 }
             }
 
@@ -344,6 +332,40 @@ class ImportacionInventarioService
         }
 
         return [$hoja, $metadatos];
+    }
+
+    private function leerCarteraEmpresa(array $fila): array
+    {
+        $columnas = [
+            'a_pagar' => 8, 'cuotas' => 9, 'fecha_expediente' => 10, 'tipo_cuota' => 11,
+            'fecha_factura' => 14, 'forma_pago' => 15, 'pagado' => 19, 'fecha_al_excel' => 20,
+            'modalidad' => 26, 'fondo' => 27, 'tramite' => 28, 'objeto' => 31, 'grupo' => 32,
+            'organizacion' => 33, 'personeria' => 34, 'naturaleza' => 35, 'prima' => 36,
+            'vence' => 37, 'vencido' => 38, 'protocolo' => 40, 'folio' => 41, 'registro_agrario' => 45,
+        ];
+        $cartera = [];
+
+        foreach ($columnas as $campo => $columna) {
+            $celda = $fila[$columna] ?? null;
+            $texto = $this->texto($celda);
+            if ($texto === null || preg_match('#^[/\.\-\s]+$#u', $texto) === 1) {
+                continue;
+            }
+            $fallas = [];
+            $valor = match ($campo) {
+                'fecha_expediente', 'fecha_factura', 'fecha_al_excel', 'vence' => $this->fecha($celda, $campo, $fallas),
+                'a_pagar', 'pagado', 'prima', 'cuotas' => $this->decimal($celda, $campo, $fallas, 2),
+                default => $texto,
+            };
+            if ($campo === 'cuotas') {
+                $valor = $valor >= 0 && floor($valor) === $valor ? (int) $valor : null;
+            }
+            if (! $fallas && $valor !== null) {
+                $cartera[$campo] = $valor;
+            }
+        }
+
+        return $cartera;
     }
 
     private function aplicarComplementos(Titulo $titulo, array $datos): void
