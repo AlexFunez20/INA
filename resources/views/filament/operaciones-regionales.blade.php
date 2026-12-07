@@ -34,7 +34,7 @@
         @if ($seccion === 'comparacion')
             <x-filament::section heading="Comparación de regionales">
                 <div class="ina-ops-grid">
-                    <table class="w-full text-left text-sm">
+                    <table class="ina-ops-comparacion w-full text-left text-sm">
                         <thead><tr>
                             <th scope="col" class="p-3">Regional</th>
                             @foreach (self::INDICADORES as $label)
@@ -47,7 +47,7 @@
                                     <th scope="row" class="p-3">{{ $fila['regional']->nombre }}</th>
                                     @foreach (self::INDICADORES as $clave => $label)
                                         <td class="p-3 text-right">
-                                            <button type="button" class="ina-ops-value" :aria-pressed="$regionalId === $fila['regional']->id && $indicador === $clave ? 'true' : 'false'" wire:loading.attr="disabled" wire:click="verIndicador({{ $fila['regional']->id }}, '{{ $clave }}')"
+                                            <button type="button" class="ina-ops-value" aria-pressed="{{ $regionalId === $fila['regional']->id && $indicador === $clave ? 'true' : 'false' }}" wire:loading.attr="disabled" wire:click="verIndicador({{ $fila['regional']->id }}, '{{ $clave }}')"
                                                 aria-label="{{ $label }} de {{ $fila['regional']->nombre }}">
                                                 {{ $clave === 'saldo' ? 'L '.number_format((float) $fila[$clave], 2) : $fila[$clave] }}
                                             </button>
@@ -63,33 +63,35 @@
 
         @if ($titulos)
             <x-filament::section :heading="$seccion === 'revision' ? 'Expedientes pendientes' : self::INDICADORES[$indicador].' · '.$regionales->firstWhere('id', $regionalId)?->nombre">
-                <div class="ina-ops-grid">
-                    <table class="w-full text-left text-sm">
-                        <thead><tr>
-                            <th scope="col" class="p-3">Expediente</th>
-                            <th scope="col" class="p-3">Beneficiario</th>
-                            <th scope="col" class="p-3">Municipio</th>
-                            @if ($seccion === 'revision')
-                                <th scope="col" class="p-3">Datos pendientes</th>
-                            @endif
-                        </tr></thead>
-                        <tbody>
-                            @forelse ($titulos as $titulo)
-                                <tr class="border-t border-gray-300 dark:border-gray-700">
-                                    <td class="p-3"><button type="button" class="font-semibold underline" wire:click="verExpediente({{ $titulo->id }})">{{ $titulo->expediente }}</button></td>
-                                    <td class="p-3">{{ $titulo->beneficiario?->nombre ?? '—' }}</td>
-                                    <td class="p-3">{{ $titulo->municipio?->nombre ?? '—' }}</td>
-                                    @if ($seccion === 'revision')
-                                        <td class="p-3">{{ implode(', ', self::pendientes($titulo)) }}</td>
-                                    @endif
-                                </tr>
-                            @empty
-                                <tr><td colspan="4" class="p-3">No hay expedientes para mostrar.</td></tr>
-                            @endforelse
-                        </tbody>
-                    </table>
-                </div>
-                {{ $titulos->links() }}
+                @if ($titulos->isEmpty())
+                    <p class="ina-ops-empty">No hay expedientes para mostrar.</p>
+                @else
+                    <div class="ina-ops-grid">
+                        <table class="w-full text-left text-sm">
+                            <thead><tr>
+                                <th scope="col" class="p-3">Expediente</th>
+                                <th scope="col" class="p-3">Beneficiario</th>
+                                <th scope="col" class="p-3">Municipio</th>
+                                @if ($seccion === 'revision')
+                                    <th scope="col" class="p-3">Datos pendientes</th>
+                                @endif
+                            </tr></thead>
+                            <tbody>
+                                @foreach ($titulos as $titulo)
+                                    <tr class="border-t border-gray-300 dark:border-gray-700">
+                                        <td class="p-3"><button type="button" class="font-semibold underline" wire:click="verExpediente({{ $titulo->id }})">{{ $titulo->expediente }}</button></td>
+                                        <td class="p-3">{{ $titulo->beneficiario?->nombre ?? '—' }}</td>
+                                        <td class="p-3">{{ $titulo->municipio?->nombre ?? '—' }}</td>
+                                        @if ($seccion === 'revision')
+                                            <td class="p-3">{{ implode(', ', self::pendientes($titulo)) }}</td>
+                                        @endif
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                    {{ $titulos->links() }}
+                @endif
             </x-filament::section>
         @endif
 
