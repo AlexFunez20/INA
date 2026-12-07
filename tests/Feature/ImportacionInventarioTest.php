@@ -79,6 +79,35 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Análisis de las filas ---------- */
 
+    public function test_cartera_eacp_conserva_valor_pagado_y_calcula_con_la_fecha_ina(): void
+    {
+        $principal = $this->hoja($this->titulo([
+            'expediente' => 'CARTERA-INA', 'fecha_emision' => '01/02/2024', 'ina_fecha' => '31/01/2025',
+            'valor_tierra' => 1000, 'gastos_admon' => 200,
+        ]));
+        $fila = array_fill(0, 20, null);
+        $fila[2] = 'Empresa de prueba';
+        $fila[4] = 'CARTERA-INA';
+        $fila[5] = 'La Ceiba';
+        $fila[8] = 1500;
+        $fila[9] = 5;
+        $fila[19] = 350;
+        $extras = ['empresas' => [...array_fill(0, 8, []), $fila]];
+        $servicio = $this->servicio();
+        $servicio->importar($servicio->analizar($principal, 'INVENTARIO', false, $extras)['filas']);
+        $servicio->importar($servicio->analizar($principal, 'INVENTARIO', false, $extras)['filas']);
+
+        $data = $this->getJson('/api/v1/cartera-empresas')->assertOk()->assertJsonCount(1, 'data')->json('data.0');
+        $this->assertEquals(1200, $data['saldo']);
+        $this->assertEquals(350, $data['pagado']);
+        $this->assertSame('31/01/2025', $data['corte']);
+        $this->assertSame(365, $data['dias']);
+        $this->assertEqualsWithDelta(365 / 360, $data['anios'], 0.0000001);
+        $this->assertEquals(300, $data['cuota']);
+        $this->assertEquals(1200, $data['mora']);
+    }
+
+
     public function test_separadores_sin_numeros_se_leen_como_fecha_vacia(): void
     {
         $resultado = $this->servicio()->analizar($this->hoja($this->titulo([

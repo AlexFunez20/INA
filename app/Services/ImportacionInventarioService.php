@@ -257,6 +257,20 @@ class ImportacionInventarioService
 
             $expediente = $this->clave($codigo);
             $metadatos[$expediente]['empresa'] = true;
+            if ($ingresoEmpresa === null) {
+                foreach (['a_pagar' => 8, 'cuotas' => 9, 'pagado' => 19] as $campo => $columna) {
+                    $celda = $fila[$columna] ?? null;
+                    if ($this->texto($celda) === null) {
+                        continue;
+                    }
+                    $fallas = [];
+                    $valor = $this->decimal($celda, $campo, $fallas, 2);
+                    if (! $fallas && ($campo !== 'cuotas' || ($valor >= 0 && floor($valor) === $valor))) {
+                        $metadatos[$expediente]['cartera'][$campo] ??= $campo === 'cuotas' ? (int) $valor : $valor;
+                    }
+                }
+            }
+
             if ($ingresoEmpresa !== null) {
                 $fallas = [];
                 $fecha = $this->fecha($fila[$ingresoEmpresa] ?? null, 'Fecha de ingreso', $fallas);
@@ -330,6 +344,9 @@ class ImportacionInventarioService
     private function aplicarComplementos(Titulo $titulo, array $datos): void
     {
         $titulo->importado_inventario = true;
+        if (! empty($datos['cartera'])) {
+            $titulo->cartera_empresa_excel = array_replace($titulo->cartera_empresa_excel ?? [], $datos['cartera']);
+        }
         if (! empty($datos['empresa']) && $titulo->beneficiario?->tipo === 'persona') {
             $titulo->beneficiario->update(['tipo' => 'empresa_campesina']);
         }

@@ -133,10 +133,12 @@ class LibroInventarioIna implements WithMultipleSheets
     {
         $orden = $titulo->ordenIngresoVigente;
 
+        $cartera = $titulo->datosCarteraEmpresa();
         return [null, $fila[0], $fila[1], $fila[3] ?: $fila[26], $fila[2], $fila[4], $fila[5],
-            $titulo->beneficiario?->sexo, $fila[11], $fila[32], $fila[7], null, $fila[6], $fila[8],
-            $this->fecha($orden?->fecha), $orden?->forma_pago, $fila[9], $fila[10], $fila[34], $fila[33],
-            ...array_slice($fila, 12, 5), $fila[25],
+            $titulo->beneficiario?->sexo, (float) $cartera['original'], $cartera['cuotas'], $fila[7], null, $fila[6], $fila[8],
+            $this->fecha($orden?->fecha), $orden?->forma_pago, $cartera['tierra'], $cartera['gastos'], $cartera['saldo'],
+            $cartera['pagado'] === null ? null : (float) $cartera['pagado'],
+            $this->fecha($cartera['corte']), $cartera['dias'], $cartera['anios'], $cartera['cuota'], $cartera['mora'], $fila[25],
             null, null, null, null, $fila[28], null, null, null, null, null, null, null, null,
             $fila[18], null, null, $fila[19], $fila[21], $fila[22], $fila[20], $fila[25]];
     }

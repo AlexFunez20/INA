@@ -37,6 +37,7 @@ class Titulo extends Model
     {
         return [
             'area_has' => 'decimal:6',
+            'cartera_empresa_excel' => 'array',
             'valor_tierra' => 'decimal:2',
             'gastos_admon' => 'decimal:2',
             'fecha_incoado' => 'date:Y-m-d',
@@ -103,6 +104,33 @@ class Titulo extends Model
             fn (Builder $query) => $query->where('estado', '!=', OrdenIngreso::ESTADO_ANULADA),
         );
     }
+
+    public function datosCarteraEmpresa(): array
+    {
+        $importado = $this->cartera_empresa_excel ?? [];
+        $orden = $this->ordenIngresoVigente;
+        $saldo = $this->total;
+        $original = $importado['a_pagar'] ?? $orden?->total ?? $saldo;
+        $cuotas = $importado['cuotas'] ?? $orden?->num_cuotas;
+        $dias = $this->ina_fecha && $this->fecha_emision
+            ? (int) $this->fecha_emision->diff($this->ina_fecha)->format('%r%a')
+            : null;
+
+        return [
+            'original' => $original,
+            'cuotas' => $cuotas,
+            'tierra' => (float) $this->valor_tierra,
+            'gastos' => (float) $this->gastos_admon,
+            'saldo' => $saldo,
+            'pagado' => $importado['pagado'] ?? $orden?->totalAbonado(),
+            'corte' => $this->ina_fecha,
+            'dias' => $dias,
+            'anios' => $dias === null ? null : $dias / 360,
+            'cuota' => $cuotas > 0 ? round((float) $original / $cuotas, 2) : null,
+            'mora' => $saldo,
+        ];
+    }
+
 
     public function entradaInventario(): \Illuminate\Database\Eloquent\Relations\HasOne
     {
