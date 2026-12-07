@@ -307,6 +307,7 @@ class InstitutoPropiedadController extends Controller
             ? (int) $titulo->fecha_incoado->diff($titulo->ina_fecha)->format('%r%a')
             : null;
         $orden = $titulo->ordenIngresoVigente;
+        $historico = $titulo->datos_ip_excel ?? [];
 
         return [
             'titulo_id' => $titulo->id,
@@ -323,11 +324,12 @@ class InstitutoPropiedadController extends Controller
             'gastos' => $titulo->gastos_admon,
             'total' => $titulo->total,
             'alta' => $titulo->importado_inventario ? null : $titulo->created_at?->toDateString(),
-            'dias_mora' => $diasMora,
-            'anios_mora' => $diasMora === null ? null : round($diasMora / 360, 4),
-            'cuota' => $orden?->num_cuotas > 0 ? round((float) $orden->total / $orden->num_cuotas, 2) : null,
-            'mora' => $titulo->total,
-            'saldo' => $orden?->saldo(),
+            'corte_excel' => $historico['corte'] ?? null,
+            'dias_mora' => $historico['dias'] ?? $diasMora,
+            'anios_mora' => $historico['anios'] ?? ($diasMora === null ? null : round($diasMora / 360, 4)),
+            'cuota' => $historico['cuota'] ?? ($orden?->num_cuotas > 0 ? round((float) $orden->total / $orden->num_cuotas, 2) : null),
+            'mora' => $historico['mora'] ?? $titulo->total,
+            'saldo' => $historico['saldo'] ?? $orden?->saldo(),
             'reg_prop_numero' => $titulo->reg_prop_numero,
             'reg_prop_tomo' => $titulo->reg_prop_tomo,
             'reg_prop_fecha' => $titulo->reg_prop_fecha?->toDateString(),
@@ -336,7 +338,9 @@ class InstitutoPropiedadController extends Controller
             'ina_rollo' => $titulo->ina_rollo,
             'ina_fecha' => $titulo->ina_fecha?->toDateString(),
             'tipo' => $titulo->beneficiario?->tipo === 'empresa_campesina' ? 'Empresa campesina' : 'Persona',
+            'tipo_excel' => $historico['tipo'] ?? null,
             'observaciones' => $titulo->observaciones,
+            'ubicacion_fisica' => $titulo->ubicacion_fisica,
             'envio_id' => $titulo->envio_id,
             'referencia' => $titulo->referencia,
             'responsable' => $titulo->responsable,

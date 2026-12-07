@@ -39,6 +39,7 @@ class Titulo extends Model
         return [
             'area_has' => 'decimal:6',
             'cartera_empresa_excel' => 'array',
+            'datos_ip_excel' => 'array',
             'valor_tierra' => 'decimal:2',
             'gastos_admon' => 'decimal:2',
             'fecha_incoado' => 'date:Y-m-d',

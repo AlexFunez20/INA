@@ -77,7 +77,15 @@ class LibroInventarioIna implements WithMultipleSheets
             'TITULOS EN TEGUS' => $porEstado->get(Titulo::ESTADO_EN_IP, collect())->map(function (Titulo $titulo) {
                 $fila = $this->inventario->map($titulo);
 
-                return [...array_slice($fila, 0, 17), $fila[34], ...array_slice($fila, 17, 9)];
+                $historico = $titulo->datos_ip_excel ?? [];
+                if (isset($historico['corte'])) {
+                    $fila[12] = $this->fecha($historico['corte']);
+                }
+                foreach (['dias' => 13, 'anios' => 14, 'cuota' => 15, 'mora' => 16, 'tipo' => 24] as $campo => $columna) {
+                    $fila[$columna] = $historico[$campo] ?? $fila[$columna];
+                }
+
+                return [...array_slice($fila, 0, 17), $historico['saldo'] ?? $fila[34], ...array_slice($fila, 17, 9)];
             }),
         ];
         $datos['RESUMEN'] = $datos['INVENTARIO'];

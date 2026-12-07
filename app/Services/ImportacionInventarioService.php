@@ -324,8 +324,32 @@ class ImportacionInventarioService
                 continue;
             }
             $metadatos[$expediente]['tegus'] = true;
+
+            $historico = [];
+            $fallasFecha = [];
+            $historico['corte'] = $this->fecha($fila[12] ?? null, 'Corte de mora', $fallasFecha);
+            foreach (['dias' => 13, 'anios' => 14, 'cuota' => 15, 'mora' => 16, 'saldo' => 17] as $campo => $columna) {
+                $celda = $fila[$columna] ?? null;
+                if ($this->texto($celda) === null || ! is_numeric($celda)) {
+                    continue;
+                }
+                $historico[$campo] = (float) $celda;
+            }
+            $tipoExcel = $this->texto($fila[25] ?? null);
+            $historico['tipo'] = $tipoExcel;
+            $metadatos[$expediente]['ip_excel'] = array_filter($historico, fn ($valor) => $valor !== null);
+
+            array_splice($fila, 17, 1);
+            [$datosTitulo] = $this->leerFila($fila, $indices, true);
+            $camposIp = ['aldea', 'fecha_incoado', 'fecha_emision', 'observaciones',
+                'reg_prop_numero', 'reg_prop_tomo', 'reg_prop_fecha', 'ina_numero', 'ina_lista', 'ina_rollo', 'ina_fecha'];
+            $metadatos[$expediente]['campos_ip'] = array_intersect_key($datosTitulo, array_flip($camposIp));
+            $numero = $fila[0] ?? null;
+            if (is_numeric($numero) && $numero >= 1 && $numero <= 4294967295 && floor((float) $numero) === (float) $numero) {
+                $metadatos[$expediente]['campos_ip']['numero'] = (int) $numero;
+            }
+
             if (! isset($expedientes[$expediente])) {
-                array_splice($fila, 17, 1);
                 $hoja[] = $fila;
                 $expedientes[$expediente] = true;
             }
@@ -371,6 +395,14 @@ class ImportacionInventarioService
     private function aplicarComplementos(Titulo $titulo, array $datos): void
     {
         $titulo->importado_inventario = true;
+        if (! empty($datos['ip_excel'])) {
+            $titulo->datos_ip_excel = array_replace($titulo->datos_ip_excel ?? [], $datos['ip_excel']);
+        }
+        foreach ($datos['campos_ip'] ?? [] as $campo => $valor) {
+            if ($titulo->{$campo} === null && $valor !== null) {
+                $titulo->{$campo} = $valor;
+            }
+        }
         if (! empty($datos['cartera'])) {
             $titulo->cartera_empresa_excel = array_replace($titulo->cartera_empresa_excel ?? [], $datos['cartera']);
         }

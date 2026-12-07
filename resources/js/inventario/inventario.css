@@ -272,9 +272,17 @@ tbody tr:hover { background: var(--table-hover, #f7faf8); }
     .sidebar-actions{display:flex;align-items:center;flex-wrap:wrap}
 }
 
-.tegus-ledger table { white-space: nowrap; }
-.tegus-ledger thead tr:first-child th { border-bottom: 1px solid var(--line); }
-.tegus-ledger thead tr:first-child th:nth-child(3) { background: var(--table-gold, #f8ebc7); color: var(--table-detail-text, #634818); }
+.ip-actions, .ip-views { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ip-actions { justify-content: flex-end; }
+.ip-actions .ip-secondary { padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.ip-views { margin: 0 0 12px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.ip-views button { padding: 8px 12px; border-radius: 7px; font-weight: 650; }
+.ip-views button[aria-pressed="true"] { color: var(--ink, #17382c); background: var(--table-hover, #e8f3eb); }
+.ip-note { margin: 0 0 12px; font-size: .875rem; }
+.tegus-ledger th { white-space: nowrap; }
+.tegus-ledger td:not(:nth-child(2)) { white-space: nowrap; }
+.tegus-ledger td:nth-child(2) { min-width: 12rem; }
+.tegus-ledger th, .tegus-ledger td { padding: 10px 12px; }
 
 .company-ledger table { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .company-ledger thead tr:first-child th:last-child { background: var(--table-gold, #f8ebc7); color: var(--table-detail-text, #634818); }

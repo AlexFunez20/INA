@@ -146,6 +146,21 @@ const newMunicipality = ref('');
 const receipt = ref(null);
 const diary = reactive({ desde: '', hasta: '', buscar: '' });
 const dayTotals = ref(null);
+const vistaIp = ref('envios');
+const vistasIp = {
+    envios: { label: 'Envío al IP', campos: [['municipio', 'Municipio'], ['referencia', 'Referencia'],
+        ['responsable', 'Responsable'], ['fecha_envio', 'Fecha de envío'], ['dias_en_ip', 'Días en el IP']] },
+    titulo: { label: 'Datos del título', campos: [['numero', 'N.º'], ['identidad', 'Identidad'], ['municipio', 'Municipio'],
+        ['aldea', 'Aldea'], ['ubicacion_fisica', 'Ubicación física'], ['area_has', 'Área (ha)'],
+        ['fecha_incoado', 'Incoación'], ['fecha_emision', 'Emisión'], ['tipo_excel', 'Tipo en Excel'],
+        ['tipo', 'Tipo de beneficiario'], ['observaciones', 'Observaciones']] },
+    valores: { label: 'Valores y mora', campos: [['tierra', 'Valor tierra'], ['gastos', 'Gastos adm.'],
+        ['total', 'Total'], ['corte_excel', 'Corte Excel'], ['dias_mora', 'Días'], ['anios_mora', 'Años'],
+        ['cuota', 'Valor cuota'], ['mora', 'Mora'], ['saldo', 'Saldo en mora']] },
+    registros: { label: 'Registros', campos: [['reg_prop_numero', 'N.º propiedad'], ['reg_prop_tomo', 'Tomo'],
+        ['reg_prop_fecha', 'Fecha propiedad'], ['ina_numero', 'N.º INA'], ['ina_lista', 'Lista INA'],
+        ['ina_rollo', 'Rollo INA'], ['ina_fecha', 'Fecha INA']] },
+};
 const columns = computed(() => ({
     empresas: [['beneficiario','Beneficiario'], ['expediente','Expediente'], ['municipio','Municipio'], ['aldea','Aldea'],
         ['original','Valor original'], ['cuotas','Cuotas'], ['area','Área (ha)'], ['emision','Fecha del título'],
@@ -153,15 +168,7 @@ const columns = computed(() => ({
         ['corte','Al'], ['dias','Días'], ['anios','Años'], ['cuota','Valor cuota'], ['mora','Mora']],
     aldia: [['nombre','Empresa'], ['rtn','RTN'], ['telefono','Teléfono'], ['ordenes','Órdenes'], ['saldo','Saldo de tierra y gastos']],
     diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado_cobro','Estado']],
-    tegus: [['numero','N.º'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['identidad','Identidad'],
-        ['municipio','Municipio'], ['aldea','Ubicación / aldea'], ['area_has','Área (ha)'],
-        ['fecha_incoado','Incoación'], ['fecha_emision','Emisión'], ['tierra','Valor tierra'], ['gastos','Gastos adm.'],
-        ['total','Total'], ['alta','Alta en inventario'], ['dias_mora','Días'], ['anios_mora','Años'],
-        ['cuota','Valor cuota'], ['mora','Mora'], ['saldo','Saldo en mora'], ['reg_prop_numero','N.º propiedad'],
-        ['reg_prop_tomo','Tomo'], ['reg_prop_fecha','Fecha propiedad'], ['ina_numero','N.º INA'],
-        ['ina_lista','Lista INA'], ['ina_rollo','Rollo INA'], ['ina_fecha','Fecha INA'],
-        ['tipo','Tipo'], ['observaciones','Observaciones'], ['referencia','Referencia de envío'],
-        ['fecha_envio','Fecha de envío'], ['dias_en_ip','Días en el IP']],
+    tegus: [['expediente', 'Expediente'], ['beneficiario', 'Beneficiario'], ...vistasIp[vistaIp.value].campos],
     movimientos: [['fecha','Fecha'], ['expediente','Expediente'], ['tipo','Movimiento'], ['lugar','Procedencia o destino'], ['responsable','Responsable']],
 })[page.value] || []);
 const actionPanel = ref('');
@@ -895,8 +902,10 @@ watch(busy, loading => {
                     <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
                     <button v-if="!consultaRegional" class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
                 </div>
-                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="abrirTramiteIp('envio')">Enviar expediente existente</button>
-                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="registrarTituloEnTegus">Registrar título en Tegucigalpa</button>
+                <div v-if="!consultaRegional && !preview && page === 'tegus'" class="ip-actions">
+                    <button type="button" class="link ip-secondary" :disabled="busy" @click="abrirTramiteIp('envio')">Enviar expediente existente</button>
+                    <button type="button" class="primary" :disabled="busy" @click="registrarTituloEnTegus">Registrar título en Tegucigalpa</button>
+                </div>
                 <button v-if="!consultaRegional && page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>
                 <button v-if="page === 'municipios' && (preview || session.rol === 'administrador_general')" class="primary" :disabled="busy" @click="showAction('municipio')">Nuevo municipio</button>
                 <form v-if="page === 'resumen'" class="filtros-resumen" aria-label="Período del resumen" @submit.prevent="run(load)">
@@ -1199,7 +1208,12 @@ watch(busy, loading => {
                     <button class="primary" :disabled="busy">Buscar</button>
                 </form>
                 <p v-if="page === 'diario' && dayTotals">Recibos activos {{ dayTotals.recibos }} · Anulados {{ dayTotals.anulados }} · Total {{ money(dayTotals.total) }}</p>
-                <p v-if="page === 'tegus'">Envíos al Instituto de la Propiedad pendientes de retorno.</p>
+                <div v-if="page === 'tegus'" class="ip-views" role="group" aria-label="Datos de títulos en Tegucigalpa">
+                    <button v-for="(vista, clave) in vistasIp" :key="clave" type="button"
+                        :aria-pressed="vistaIp === clave" @click="vistaIp = clave">{{ vista.label }}</button>
+                </div>
+                <p v-if="page === 'tegus' && vistaIp === 'envios'" class="ip-note">Las fechas y referencias de envío aparecen cuando existe un envío registrado en el sistema.</p>
+                <p v-if="page === 'tegus' && vistaIp === 'valores'" class="ip-note">El corte Excel identifica los datos históricos de mora importados.</p>
                 <p v-if="page === 'tegus' && avisoIp" role="status">{{ avisoIp }}</p>
                 <section v-if="page === 'tegus' && tramiteIp" class="card">
                     <h2>{{ tramiteIp.tipo === 'envio' ? 'Enviar expediente a Tegucigalpa' : 'Retornar al inventario · ' + tramiteIp.titulo.expediente }}</h2>
@@ -1221,16 +1235,11 @@ watch(busy, loading => {
                 </section>
 
                 <p v-if="!rows.length">{{ preview ? 'Sin registros de ejemplo para esta vista.' : 'No hay registros para mostrar.' }}</p>
-                <div v-else class="table-wrap" :class="{ 'company-ledger': page === 'empresas', 'tegus-ledger': page === 'tegus' }"><table>
+                <div v-else class="table-wrap" :class="{ 'company-ledger': page === 'empresas', 'tegus-ledger': page === 'tegus' }"
+                    :tabindex="page === 'tegus' ? 0 : undefined" :aria-label="page === 'tegus' ? vistasIp[vistaIp].label : undefined"><table>
                     <thead>
-                        <tr v-if="page === 'tegus'">
-                            <th colspan="9" scope="colgroup">Datos del título</th><th colspan="3" scope="colgroup">Valores</th>
-                            <th colspan="6" scope="colgroup">Cálculo de la mora</th><th colspan="3" scope="colgroup">Registro de la Propiedad</th>
-                            <th colspan="4" scope="colgroup">Registro INA</th><th colspan="2" scope="colgroup">Clasificación</th>
-                            <th :colspan="consultaRegional || preview ? 3 : 4" scope="colgroup">Envío al IP</th>
-                        </tr>
-                        <tr v-if="page === 'empresas'"><th colspan="13" scope="colgroup">Cartera de empresas campesinas</th><th colspan="5" scope="colgroup">Cálculo de la mora</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
-                        <tr><th v-if="page === 'empresas'" scope="col">N.º</th><th v-for="[key, label] in columns" :key="key" scope="col">{{ label }}</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
+                        <tr v-if="page === 'empresas'"><th colspan="13" scope="colgroup">Cartera de empresas campesinas</th><th colspan="5" scope="colgroup">Cálculo de la mora</th><th v-if="page === 'tegus' && vistaIp === 'envios' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
+                        <tr><th v-if="page === 'empresas'" scope="col">N.º</th><th v-for="[key, label] in columns" :key="key" scope="col">{{ label }}</th><th v-if="page === 'tegus' && vistaIp === 'envios' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
                     </thead>
                     <tbody><tr v-for="(item, index) in rows" :key="item.id ?? index">
                         <td v-if="page === 'empresas'">{{ ((pager?.current_page ?? 1) - 1) * (pager?.per_page ?? 25) + index + 1 }}</td>
@@ -1243,7 +1252,7 @@ watch(busy, loading => {
                             <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>
                         </td>
-                        <td v-if="page === 'tegus' && !consultaRegional && !preview"><button type="button" class="link" :disabled="busy" @click="abrirTramiteIp('retorno', item)">Mover al inventario</button></td>
+                        <td v-if="page === 'tegus' && vistaIp === 'envios' && !consultaRegional && !preview"><button type="button" class="link" :disabled="busy" @click="abrirTramiteIp('retorno', item)">Mover al inventario</button></td>
                     </tr></tbody>
                 </table></div>
                 <section v-if="page === 'diario' && receipt" class="card">
