@@ -11,6 +11,9 @@ const editing = ref(null);
 const resetting = ref(false);
 const dialog = ref(null);
 const formOpen = ref(false);
+const bajaDialog = ref(null);
+const bajaAbierta = ref(false);
+const adminPassword = ref('');
 const editingProfile = ref(false);
 const form = reactive({ nombre: '', name: '', email: '', telefono: '', regional_id: '', rol: 'operador_regional', activo: true, password: '', password_confirmation: '' });
 const regionalMode = computed(() => props.modulo === 'regionales');
@@ -82,6 +85,20 @@ async function submit() {
     });
 }
 
+async function darDeBaja() {
+    await run(async () => {
+        try {
+            const { cantidad } = await api('usuarios/baja-masiva', 'POST', { password: adminPassword.value });
+            bajaDialog.value.close();
+            message.value = `Cuentas regionales dadas de baja: ${cantidad}.`;
+            await refresh();
+        } finally {
+            adminPassword.value = '';
+        }
+    });
+}
+
+
 onMounted(async () => {
     await run(refresh);
     const url = new URL(window.location.href);
@@ -95,9 +112,26 @@ onMounted(async () => {
 
 <template>
     <div class="ina-admin">
-        <div class="ina-toolbar"><button class="ina-primary" type="button" :disabled="busy" @click="openForm()">{{ regionalMode ? 'Nueva regional' : 'Nuevo usuario' }}</button></div>
-        <p v-if="error && !formOpen" role="alert" class="ina-error">{{ error }}</p>
+        <div class="ina-toolbar"><button class="ina-primary" type="button" :disabled="busy" @click="openForm()">{{ regionalMode ? 'Nueva regional' : 'Nuevo usuario' }}</button>
+            <button v-if="!regionalMode" class="ina-danger" type="button" :disabled="busy || !usuarios.some(usuario => usuario.rol !== 'administrador_general')" @click="error = ''; message = ''; bajaAbierta = true; bajaDialog.showModal()">Dar de baja cuentas regionales</button>
+        </div>
+        <p v-if="error && !formOpen && !bajaAbierta" role="alert" class="ina-error">{{ error }}</p>
         <p v-if="message" role="status">{{ message }}</p>
+        <dialog ref="bajaDialog" class="ina-modal" aria-labelledby="ina-baja-titulo" @cancel.prevent="!busy && bajaDialog.close()" @close="adminPassword = ''; bajaAbierta = false; error = ''">
+            <form class="ina-modal-form" @submit.prevent="darDeBaja">
+                <h2 id="ina-baja-titulo">Dar de baja todas las cuentas regionales</h2>
+                <p>Las cuentas regionales perderán el acceso. Sus expedientes y su historial seguirán disponibles. Las cuentas de administración general conservarán su acceso.</p>
+                <p v-if="error" class="ina-error" role="alert">{{ error }}</p>
+                <label>Contraseña de administrador
+                    <input v-model="adminPassword" type="password" autocomplete="current-password" required>
+                </label>
+                <div class="ina-actions">
+                    <button class="ina-danger" type="submit" :disabled="busy">Confirmar baja masiva</button>
+                    <button type="button" :disabled="busy" @click="bajaDialog.close()">Cancelar</button>
+                </div>
+            </form>
+        </dialog>
+
         <dialog ref="dialog" class="ina-modal" aria-labelledby="ina-form-title" @cancel.prevent="cancelForm" @close="resetForm">
         <form class="ina-modal-form" @submit.prevent="submit">
             <div class="ina-modal-header">
@@ -149,6 +183,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
+.ina-admin button.ina-danger { background: #a12d34; border-color: #a12d34; color: white; }
 .ina-admin{display:grid;gap:1rem}.ina-box{border:1px solid color-mix(in srgb,currentColor 20%,transparent);border-radius:.75rem;padding:1rem}.ina-box h2{font-weight:700;margin-bottom:.75rem}.ina-fields{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr))}.ina-fields label{display:grid;gap:.25rem}.ina-fields input,.ina-fields select,.ina-admin button{border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:.4rem;padding:.45rem .65rem;background-color:Canvas;color:CanvasText}.ina-actions{display:flex;flex-wrap:wrap;gap:.5rem}.ina-fields+.ina-actions{margin-top:.75rem}.ina-actions button[type=submit]{background:#285b43;color:#fff}.ina-admin button:disabled{opacity:.6}.ina-scroll{overflow:auto}.ina-admin table{width:100%;text-align:start}.ina-admin td,.ina-admin th{padding:.5rem;text-align:start;border-bottom:1px solid color-mix(in srgb,currentColor 15%,transparent)}.ina-error{color:#e54949}
 </style>
 

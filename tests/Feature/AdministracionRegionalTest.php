@@ -18,6 +18,27 @@ class AdministracionRegionalTest extends TestCase
 
     protected bool $autenticado = false;
 
+    public function test_baja_masiva_exige_password_y_conserva_el_historial(): void
+    {
+        $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);
+        $operador = User::factory()->create(['rol' => 'operador_regional']);
+        $operador->createToken('prueba');
+        $historial = \App\Models\HistorialCambio::create([
+            'modelo' => 'titulo', 'registro_id' => 1, 'accion' => 'creado', 'usuario_id' => $operador->id,
+        ]);
+        $ruta = '/api/v1/administracion/usuarios/baja-masiva';
+        $this->actingAs($operador, 'web')->postJson($ruta, ['password' => 'ClaveDePrueba123'])->assertForbidden();
+        auth()->forgetGuards();
+        $this->actingAs($admin, 'web')->postJson($ruta, ['password' => 'incorrecta'])->assertUnprocessable();
+        $this->assertNotSoftDeleted($operador);
+        $this->postJson($ruta, ['password' => 'ClaveDePrueba123'])->assertOk()->assertJsonPath('data.cantidad', 1);
+        $this->assertSoftDeleted($operador);
+        $this->assertNotSoftDeleted($admin);
+        $this->assertSame(0, $operador->tokens()->count());
+        $this->assertTrue($historial->usuario->is($operador));
+    }
+
+
     public function test_operaciones_administrativas(): void
     {
         $this->withoutVite();

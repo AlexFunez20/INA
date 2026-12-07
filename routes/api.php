@@ -51,6 +51,7 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
             Route::put('regionales/{regional}', 'editarRegional');
             Route::get('usuarios', 'usuarios');
             Route::post('usuarios', 'crearUsuario');
+            Route::post('usuarios/baja-masiva', 'darDeBajaUsuarios')->middleware('throttle:5,1');
             Route::put('usuarios/{usuario}', 'editarUsuario');
             Route::put('usuarios/{usuario}/password', 'restablecerPassword');
         });

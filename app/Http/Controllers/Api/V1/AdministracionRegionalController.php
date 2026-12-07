@@ -90,6 +90,39 @@ class AdministracionRegionalController extends Controller
         return $this->success($usuarios);
     }
 
+    public function darDeBajaUsuarios(Request $request): JsonResponse
+    {
+        abort_unless($request->user()?->activo, 403);
+        $datos = $request->validate(['password' => ['required', 'string']]);
+        if (! \Illuminate\Support\Facades\Hash::check($datos['password'], $request->user()->getAuthPassword())) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'password' => 'La contraseña del administrador es incorrecta.',
+            ]);
+        }
+
+        $cantidad = DB::transaction(function (): int {
+            $cantidad = 0;
+            User::whereIn('rol', ['operador_regional', 'administrador_regional'])
+                ->lockForUpdate()->chunkById(100, function ($usuarios) use (&$cantidad): void {
+                    foreach ($usuarios as $usuario) {
+                        $usuario->tokens()->delete();
+                        if (config('session.driver') === 'database') {
+                            DB::connection(config('session.connection'))->table(config('session.table'))
+                                ->where('user_id', $usuario->id)->delete();
+                        }
+                        $usuario->forceFill(['remember_token' => null])->save();
+                        $usuario->delete();
+                        $cantidad++;
+                    }
+                });
+
+            return $cantidad;
+        });
+
+        return $this->success(['cantidad' => $cantidad]);
+    }
+
+
     public function crearUsuario(Request $request): JsonResponse
     {
         $datos = $this->validarUsuario($request);
