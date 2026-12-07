@@ -79,18 +79,28 @@
                             <tbody>
                                 @foreach ($titulos as $titulo)
                                     <tr class="border-t border-gray-300 dark:border-gray-700">
-                                        <td class="p-3"><button type="button" class="font-semibold underline" wire:click="verExpediente({{ $titulo->id }})">{{ $titulo->expediente }}</button></td>
+                                        <td class="p-3"><button type="button" class="ina-ops-record" wire:click="verExpediente({{ $titulo->id }})">{{ $titulo->expediente }}</button></td>
                                         <td class="p-3">{{ $titulo->beneficiario?->nombre ?? '—' }}</td>
                                         <td class="p-3">{{ $titulo->municipio?->nombre ?? '—' }}</td>
                                         @if ($seccion === 'revision')
-                                            <td class="p-3">{{ implode(', ', self::pendientes($titulo)) }}</td>
+                                            <td class="p-3">
+                                                <ul class="ina-ops-pending">
+                                                    @foreach (self::pendientes($titulo) as $dato)
+                                                        <li>{{ $dato }}</li>
+                                                    @endforeach
+                                                </ul>
+                                            </td>
                                         @endif
                                     </tr>
                                 @endforeach
                             </tbody>
                         </table>
                     </div>
-                    {{ $titulos->links() }}
+                    @if ($titulos->hasPages())
+                        <div class="ina-ops-pagination">
+                            <x-filament::pagination :paginator="$titulos" />
+                        </div>
+                    @endif
                 @endif
             </x-filament::section>
         @endif
@@ -155,7 +165,11 @@
                         <li class="py-3">Todavía no hay cierres para esta regional.</li>
                     @endforelse
                 </ul>
-                {{ $cierres->links() }}
+                @if ($cierres->hasPages())
+                    <div class="ina-ops-pagination">
+                        <x-filament::pagination :paginator="$cierres" />
+                    </div>
+                @endif
             </x-filament::section>
         @endif
     </div>

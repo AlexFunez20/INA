@@ -75,6 +75,7 @@ class HistorialCambios extends Page implements HasTable
             ])
             ->recordActions([
                 Action::make('detalle')->label('Ver cambios')
+                    ->modalWidth(Width::FourExtraLarge)
                     ->modalHeading(fn (HistorialCambio $record): string => (HistorialCambio::MODELOS[$record->modelo] ?? $record->modelo).' #'.$record->registro_id)
                     ->modalContent(fn (HistorialCambio $record) => view('filament.detalle-historial', ['registro' => $record]))
                     ->modalSubmitAction(false)

@@ -20,8 +20,22 @@
     .dark .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
         background-color: #233b31;
     }
-    .ina-ops { --ops-line: #cdded5; --ops-tint: #edf5f0; --ops-ink: #1c4637; --ops-hover: #e0eee5; display: grid; gap: 1.15rem; min-width: 0; }
-    .dark .ina-ops { --ops-line: #3d5649; --ops-tint: #20382f; --ops-ink: #c5efdb; --ops-hover: #29473a; }
+    :is(.ina-ops, .ina-audit) { --ops-line: #cdded5; --ops-tint: #edf5f0; --ops-ink: #1c4637; --ops-hover: #e0eee5; display: grid; gap: 1.15rem; min-width: 0; }
+    .dark :is(.ina-ops, .ina-audit) { --ops-line: #3d5649; --ops-tint: #20382f; --ops-ink: #c5efdb; --ops-hover: #29473a; }
+    .ina-audit-note { padding: .85rem 1rem; border: 1px solid var(--ops-line); border-radius: .65rem; background: var(--ops-tint); overflow-wrap: anywhere; }
+    .ina-audit-table { overflow-x: auto; border: 1px solid var(--ops-line); border-radius: .65rem; }
+    .ina-audit table { width: 100%; min-width: 26rem; table-layout: fixed; border-collapse: collapse; font-size: .875rem; text-align: left; }
+    .ina-audit th, .ina-audit td { padding: .7rem .85rem; vertical-align: top; overflow-wrap: anywhere; }
+    .ina-audit thead, .ina-audit tbody th { background: var(--ops-tint); color: var(--ops-ink); }
+    .ina-audit th:first-child { width: 26%; }
+    .ina-audit tbody tr { border-top: 1px solid var(--ops-line); }
+    .ina-audit-value { white-space: pre-wrap; }
+    .ina-audit-value + .ina-audit-value { border-inline-start: 1px solid var(--ops-line); }
+    .ina-ops-record { font-weight: 650; color: var(--ops-ink); }
+    .ina-ops-record:hover { text-decoration: underline; }
+    .ina-ops-pending { display: flex; flex-wrap: wrap; gap: .35rem; }
+    .ina-ops-pending li { padding: .18rem .55rem; border: 1px solid var(--ops-line); border-radius: .45rem; background: var(--ops-tint); color: var(--ops-ink); }
+    .ina-ops-pagination { margin-top: .9rem; }
     .ina-ops-nav { display: flex; flex-wrap: wrap; gap: .5rem; padding: .65rem; background: var(--ops-tint); border: 1px solid var(--ops-line); border-radius: .8rem; }
     .ina-ops-filter { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; padding: .85rem 1rem; border: 1px solid var(--ops-line); border-radius: .75rem; background: var(--ops-tint); font-weight: 600; }
     .ina-ops label select, .ina-ops label input { max-width: 100%; min-height: 2.6rem; }
