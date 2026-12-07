@@ -79,7 +79,7 @@ class AuthController extends Controller
     {
         $datos = $request->validate([
             'password_actual' => ['required', 'string'],
-            'password' => ['required', 'string', ('min:'.($request->user()->debe_cambiar_password ? 12 : 8)), 'confirmed', 'different:password_actual'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:password_actual'],
         ], [
             'password.different' => 'La contraseña nueva debe ser distinta a la actual.',
         ]);

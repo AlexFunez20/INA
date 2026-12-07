@@ -141,7 +141,7 @@ class AdministracionRegionalController extends Controller
     public function crearUsuario(Request $request): JsonResponse
     {
         $datos = $this->validarUsuario($request);
-        $datos += $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
+        $datos += $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
 
         $usuario = new User($datos);
         $usuario->forceFill(['debe_cambiar_password' => ! $usuario->esAdministradorGeneral()])->save();
@@ -182,7 +182,7 @@ class AdministracionRegionalController extends Controller
     {
         abort_if($usuario->esAdministradorGeneral(), 403);
         $this->autorizarEdicion($request, $usuario);
-        $datos = $request->validate(['password' => ['required', 'string', 'min:12', 'confirmed']]);
+        $datos = $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
 
         DB::transaction(function () use ($usuario, $datos): void {
             $usuario->forceFill($datos + ['debe_cambiar_password' => true])->save();
