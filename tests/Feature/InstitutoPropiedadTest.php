@@ -52,6 +52,40 @@ class InstitutoPropiedadTest extends TestCase
             ]);
     }
 
+    public function test_registra_titulo_directamente_en_tegucigalpa_y_permite_su_retorno(): void
+    {
+        $existente = $this->titulo();
+        $datos = [
+            'expediente' => 'TEGUS-NUEVO',
+            'beneficiario_id' => $existente->beneficiario_id,
+            'municipio_id' => $existente->municipio_id,
+            'aldea' => 'El Centro',
+            'valor_tierra' => 1000,
+            'gastos_admon' => 200,
+            'envio_ip' => ['fecha' => '2026-06-20', 'referencia' => 'IP-NUEVO', 'responsable' => 'Operador regional'],
+        ];
+
+        $this->postJson('/api/v1/titulos', array_replace($datos, ['envio_ip' => []]))
+            ->assertUnprocessable();
+        $this->assertDatabaseMissing('titulos', ['expediente' => 'TEGUS-NUEVO']);
+
+        $id = $this->postJson('/api/v1/titulos', $datos)
+            ->assertCreated()->assertJsonPath('data.estado', Titulo::ESTADO_EN_IP)->json('data.id');
+
+        $this->getJson('/api/v1/ip/titulos?buscar=TEGUS-NUEVO')->assertOk()
+            ->assertJsonPath('data.0.titulo_id', $id)
+            ->assertJsonPath('data.0.aldea', 'El Centro')
+            ->assertJsonPath('data.0.referencia', 'IP-NUEVO');
+
+        $this->postJson('/api/v1/ip/retornos', [
+            'titulos' => [$id], 'fecha' => '2026-06-30', 'ubicacion' => 'Archivo regional',
+        ])->assertOk();
+
+        $this->assertDatabaseHas('titulos', [
+            'id' => $id, 'estado' => Titulo::ESTADO_EN_EXISTENCIA, 'ubicacion_fisica' => 'Archivo regional',
+        ]);
+    }
+
     public function test_enviar_varios_titulos_los_pasa_a_en_ip(): void
     {
         $a = $this->titulo();

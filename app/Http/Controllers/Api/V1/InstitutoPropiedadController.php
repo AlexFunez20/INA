@@ -176,7 +176,9 @@ class InstitutoPropiedadController extends Controller
 
         $filas = $base
             ->when($request->boolean('solo_pasados'), fn ($q) => $q->whereDate('envio.fecha', '<', $limite))
-            ->with(['beneficiario', 'municipio'])
+            ->with(['beneficiario', 'municipio', 'ordenIngresoVigente' => fn ($orden) => $orden->withSum([
+                'abonos as total_abonado' => fn ($abonos) => $abonos->where('estado', \App\Models\Abono::ESTADO_ACTIVO),
+            ], 'monto')])
             ->orderBy('envio.fecha')->orderBy('titulos.id')
             ->select('titulos.*', 'envio.id as envio_id', 'envio.referencia', 'envio.responsable', 'envio.fecha as fecha_envio')
             ->paginate((int) ($v['per_page'] ?? 50));
@@ -301,12 +303,40 @@ class InstitutoPropiedadController extends Controller
     {
         $fecha = $titulo->fecha_envio ? Carbon::parse($titulo->fecha_envio) : null;
         $dias = $fecha ? $this->dias($fecha, null, $corte) : null;
+        $diasMora = $titulo->fecha_incoado && $titulo->ina_fecha
+            ? (int) $titulo->fecha_incoado->diff($titulo->ina_fecha)->format('%r%a')
+            : null;
+        $orden = $titulo->ordenIngresoVigente;
 
         return [
             'titulo_id' => $titulo->id,
             'expediente' => $titulo->expediente,
             'beneficiario' => $titulo->beneficiario?->nombre,
             'municipio' => $titulo->municipio?->nombre,
+            'numero' => $titulo->numero,
+            'identidad' => $titulo->beneficiario?->identidad,
+            'aldea' => $titulo->aldea,
+            'area_has' => $titulo->area_has,
+            'fecha_incoado' => $titulo->fecha_incoado?->toDateString(),
+            'fecha_emision' => $titulo->fecha_emision?->toDateString(),
+            'tierra' => $titulo->valor_tierra,
+            'gastos' => $titulo->gastos_admon,
+            'total' => $titulo->total,
+            'alta' => $titulo->importado_inventario ? null : $titulo->created_at?->toDateString(),
+            'dias_mora' => $diasMora,
+            'anios_mora' => $diasMora === null ? null : round($diasMora / 360, 4),
+            'cuota' => $orden?->num_cuotas > 0 ? round((float) $orden->total / $orden->num_cuotas, 2) : null,
+            'mora' => $titulo->total,
+            'saldo' => $orden?->saldo(),
+            'reg_prop_numero' => $titulo->reg_prop_numero,
+            'reg_prop_tomo' => $titulo->reg_prop_tomo,
+            'reg_prop_fecha' => $titulo->reg_prop_fecha?->toDateString(),
+            'ina_numero' => $titulo->ina_numero,
+            'ina_lista' => $titulo->ina_lista,
+            'ina_rollo' => $titulo->ina_rollo,
+            'ina_fecha' => $titulo->ina_fecha?->toDateString(),
+            'tipo' => $titulo->beneficiario?->tipo === 'empresa_campesina' ? 'Empresa campesina' : 'Persona',
+            'observaciones' => $titulo->observaciones,
             'envio_id' => $titulo->envio_id,
             'referencia' => $titulo->referencia,
             'responsable' => $titulo->responsable,

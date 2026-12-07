@@ -272,6 +272,10 @@ tbody tr:hover { background: var(--table-hover, #f7faf8); }
     .sidebar-actions{display:flex;align-items:center;flex-wrap:wrap}
 }
 
+.tegus-ledger table { white-space: nowrap; }
+.tegus-ledger thead tr:first-child th { border-bottom: 1px solid var(--line); }
+.tegus-ledger thead tr:first-child th:nth-child(3) { background: var(--table-gold, #f8ebc7); color: var(--table-detail-text, #634818); }
+
 .company-ledger table { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .company-ledger thead tr:first-child th:last-child { background: var(--table-gold, #f8ebc7); color: var(--table-detail-text, #634818); }
 .company-ledger tbody td:nth-child(n+14) { background: var(--table-gold-soft, #fcf7e9); color: var(--table-detail-text, inherit); text-align: right; }

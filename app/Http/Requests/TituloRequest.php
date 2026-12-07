@@ -78,7 +78,15 @@ class TituloRequest extends FormRequest
             }];
         }
 
-        return $reglasEmpresa + [
+        $envioIp = $this->isMethod('post') ? [
+            'envio_ip' => ['sometimes', 'array:fecha,referencia,responsable,observaciones', 'required_array_keys:fecha,referencia,responsable'],
+            'envio_ip.fecha' => ['required_with:envio_ip', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'envio_ip.referencia' => ['required_with:envio_ip', 'string', 'max:100'],
+            'envio_ip.responsable' => ['required_with:envio_ip', 'string', 'max:150'],
+            'envio_ip.observaciones' => ['nullable', 'string', 'max:1000'],
+        ] : [];
+
+        return $reglasEmpresa + $envioIp + [
             'cartera_empresa_excel' => ['sometimes', 'array:'.implode(',', array_keys($camposEmpresa))],
             'numero' => ['nullable', 'integer', 'min:1'],
             'expediente' => [$req, 'string', 'max:50',

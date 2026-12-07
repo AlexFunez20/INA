@@ -94,6 +94,8 @@ const passwordVisible = ref(false);
 const cambioPassword = reactive({ password_actual: '', password: '', password_confirmation: '' });
 const importFile = ref(null);
 const registroEmpresa = ref(false);
+const registroTegus = ref(false);
+const envioNuevo = reactive({ fecha: '', referencia: '', responsable: '' });
 const datosEmpresa = reactive({});
 const importReview = ref(null);
 const importMessage = ref('');
@@ -151,7 +153,15 @@ const columns = computed(() => ({
         ['corte','Al'], ['dias','Días'], ['anios','Años'], ['cuota','Valor cuota'], ['mora','Mora']],
     aldia: [['nombre','Empresa'], ['rtn','RTN'], ['telefono','Teléfono'], ['ordenes','Órdenes'], ['saldo','Saldo de tierra y gastos']],
     diario: [['numero_recibo','Recibo'], ['fecha','Fecha'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['banco','Banco'], ['total','Total'], ['estado_cobro','Estado']],
-    tegus: [['expediente','Expediente'], ['beneficiario','Beneficiario'], ['municipio','Municipio'], ['referencia','Referencia'], ['fecha_envio','Fecha de envío'], ['dias_en_ip','Días en el IP']],
+    tegus: [['numero','N.º'], ['beneficiario','Beneficiario'], ['expediente','Expediente'], ['identidad','Identidad'],
+        ['municipio','Municipio'], ['aldea','Ubicación / aldea'], ['area_has','Área (ha)'],
+        ['fecha_incoado','Incoación'], ['fecha_emision','Emisión'], ['tierra','Valor tierra'], ['gastos','Gastos adm.'],
+        ['total','Total'], ['alta','Alta en inventario'], ['dias_mora','Días'], ['anios_mora','Años'],
+        ['cuota','Valor cuota'], ['mora','Mora'], ['saldo','Saldo en mora'], ['reg_prop_numero','N.º propiedad'],
+        ['reg_prop_tomo','Tomo'], ['reg_prop_fecha','Fecha propiedad'], ['ina_numero','N.º INA'],
+        ['ina_lista','Lista INA'], ['ina_rollo','Rollo INA'], ['ina_fecha','Fecha INA'],
+        ['tipo','Tipo'], ['observaciones','Observaciones'], ['referencia','Referencia de envío'],
+        ['fecha_envio','Fecha de envío'], ['dias_en_ip','Días en el IP']],
     movimientos: [['fecha','Fecha'], ['expediente','Expediente'], ['tipo','Movimiento'], ['lugar','Procedencia o destino'], ['responsable','Responsable']],
 })[page.value] || []);
 const actionPanel = ref('');
@@ -408,6 +418,7 @@ async function choose(view, updateUrl = true) {
     if (view !== 'tegus') tramiteIp.value = null;
     if (view !== 'registrar') {
         registroEmpresa.value = false;
+        registroTegus.value = false;
         Object.keys(datosEmpresa).forEach(campo => delete datosEmpresa[campo]);
     }
     receipt.value = null;
@@ -528,6 +539,14 @@ async function guardarTramiteIp() {
     });
 }
 
+async function registrarTituloEnTegus() {
+    Object.keys(titleForm).forEach(key => { titleForm[key] = ''; });
+    resetBeneficiary();
+    Object.assign(envioNuevo, { fecha: '', referencia: '', responsable: session.value?.nombre ?? '' });
+    registroTegus.value = true;
+    await choose('registrar');
+}
+
 async function registerCompany() {
     resetBeneficiary();
     titleForm.beneficiario_id = '';
@@ -539,6 +558,7 @@ async function registerCompany() {
 async function saveTitle() {
     if (props.preview) return;
     let saved = false;
+    const destino = registroTegus.value ? 'tegus' : 'panel';
     await run(async () => {
         if (!titleForm.expediente.trim() || !titleForm.aldea.trim()) {
             throw new Error('Ingresá el expediente y la aldea.');
@@ -558,6 +578,7 @@ async function saveTitle() {
             const cartera = Object.fromEntries(Object.entries(datosEmpresa).filter(([, valor]) => valor !== '' && valor != null));
             if (Object.keys(cartera).length) payload.cartera_empresa_excel = cartera;
         }
+        if (registroTegus.value) payload.envio_ip = { ...envioNuevo };
         await api('titulos', { method: 'POST', body: JSON.stringify(payload) });
         Object.keys(titleForm).forEach(key => { titleForm[key] = ''; });
         resetBeneficiary();
@@ -565,7 +586,7 @@ async function saveTitle() {
         Object.keys(datosEmpresa).forEach(campo => delete datosEmpresa[campo]);
         saved = true;
     });
-    if (saved) await choose('panel');
+    if (saved) await choose(destino);
 }
 async function openRecord(item, updateUrl = true) {
     await run(async () => {
@@ -874,7 +895,8 @@ watch(busy, loading => {
                     <button v-if="page === 'panel' && !preview" type="button" class="primary" :disabled="busy" @click="descargarInventario()">Descargar Excel</button>
                     <button v-if="!consultaRegional" class="primary" :disabled="busy" @click="choose('registrar')">Registrar título</button>
                 </div>
-                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="abrirTramiteIp('envio')">Agregar título a Tegus</button>
+                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="abrirTramiteIp('envio')">Enviar expediente existente</button>
+                <button v-if="!consultaRegional && !preview && page === 'tegus'" type="button" class="primary" :disabled="busy" @click="registrarTituloEnTegus">Registrar título en Tegucigalpa</button>
                 <button v-if="!consultaRegional && page === 'empresas'" type="button" class="primary" :disabled="busy" @click="registerCompany">Registrar empresa</button>
                 <button v-if="page === 'municipios' && (preview || session.rol === 'administrador_general')" class="primary" :disabled="busy" @click="showAction('municipio')">Nuevo municipio</button>
                 <form v-if="page === 'resumen'" class="filtros-resumen" aria-label="Período del resumen" @submit.prevent="run(load)">
@@ -985,7 +1007,7 @@ watch(busy, loading => {
                 <fieldset class="card registro-seccion">
                     <legend>Datos del título</legend>
                     <div class="title-form">
-                        <label><span>N.º del título <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.numero" type="number" min="1" max="4294967295" step="1" required></label>
+                        <label><span>N.º del título <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.numero" type="number" min="1" max="4294967295" step="1" :required="!registroTegus"></label>
                         <label><span>Expediente <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.expediente" maxlength="50" required></label>
                     <label><span>Municipio <span class="registro-requerido" aria-hidden="true">*</span></span><select v-model="titleForm.municipio_id" required><option value="">Seleccioná un municipio</option><option v-for="town in municipios" :key="town.id" :value="town.id">{{ town.nombre }}</option></select></label>
                     <label><span>Tipo de título <span class="registro-requerido" aria-hidden="true">*</span></span><select v-model="titleForm.tipo_titulo_id" required><option value="">Seleccioná un tipo</option><option v-for="type in titleTypes" :key="type.id" :value="type.id">{{ type.nombre }}</option></select></label>
@@ -1007,18 +1029,18 @@ watch(busy, loading => {
                 <fieldset class="card registro-seccion">
                     <legend>Registro de la Propiedad</legend>
                     <div class="title-form">
-                        <label><span>Número <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.reg_prop_numero" maxlength="50" required></label>
-                        <label><span>Tomo <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.reg_prop_tomo" maxlength="50" required></label>
-                        <label><span>Fecha <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.reg_prop_fecha" type="date" required></label>
+                        <label><span>Número <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.reg_prop_numero" maxlength="50" :required="!registroTegus"></label>
+                        <label><span>Tomo <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.reg_prop_tomo" maxlength="50" :required="!registroTegus"></label>
+                        <label><span>Fecha <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.reg_prop_fecha" type="date" :required="!registroTegus"></label>
                     </div>
                 </fieldset>
                 <fieldset class="card registro-seccion">
                     <legend>Registro INA</legend>
                     <div class="title-form">
-                        <label><span>Número <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.ina_numero" maxlength="50" required></label>
-                        <label><span>Lista <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.ina_lista" maxlength="50" required></label>
+                        <label><span>Número <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.ina_numero" maxlength="50" :required="!registroTegus"></label>
+                        <label><span>Lista <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model.trim="titleForm.ina_lista" maxlength="50" :required="!registroTegus"></label>
                         <label>Rollo (opcional)<input v-model.trim="titleForm.ina_rollo" maxlength="50"></label>
-                        <label><span>Fecha <span class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.ina_fecha" type="date" required></label>
+                        <label><span>Fecha <span v-if="!registroTegus" class="registro-requerido" aria-hidden="true">*</span></span><input v-model="titleForm.ina_fecha" type="date" :required="!registroTegus"></label>
                     </div>
                 </fieldset>
                 <fieldset v-if="registroEmpresa || newBeneficiary.tipo === 'empresa_campesina'" class="card registro-seccion">
@@ -1031,7 +1053,15 @@ watch(busy, loading => {
                         </label>
                     </div>
                 </fieldset>
-                <div class="form-actions"><button class="primary" :disabled="busy || preview">Guardar título</button><button type="button" class="link" @click="choose('panel')">Volver al panel</button></div>
+                <fieldset v-if="registroTegus" class="card registro-seccion">
+                    <legend>Envío a Tegucigalpa</legend>
+                    <div class="title-form">
+                        <label>Fecha de envío<input v-model="envioNuevo.fecha" type="date" required></label>
+                        <label>Referencia<input v-model.trim="envioNuevo.referencia" maxlength="100" required></label>
+                        <label>Responsable<input v-model.trim="envioNuevo.responsable" maxlength="150" required></label>
+                    </div>
+                </fieldset>
+                <div class="form-actions"><button class="primary" :disabled="busy || preview">{{ registroTegus ? 'Registrar en Tegucigalpa' : 'Guardar título' }}</button><button type="button" class="link" @click="choose(registroTegus ? 'tegus' : 'panel')">{{ registroTegus ? 'Volver a Títulos en Tegus' : 'Volver al panel' }}</button></div>
             </form>
             <template v-else-if="page === 'expediente'">
                 <button v-if="!record && !busy" type="button" class="link" @click="choose('panel')">Volver al panel</button>
@@ -1172,7 +1202,7 @@ watch(busy, loading => {
                 <p v-if="page === 'tegus'">Envíos al Instituto de la Propiedad pendientes de retorno.</p>
                 <p v-if="page === 'tegus' && avisoIp" role="status">{{ avisoIp }}</p>
                 <section v-if="page === 'tegus' && tramiteIp" class="card">
-                    <h2>{{ tramiteIp.tipo === 'envio' ? 'Agregar título a Tegus' : 'Retornar al inventario · ' + tramiteIp.titulo.expediente }}</h2>
+                    <h2>{{ tramiteIp.tipo === 'envio' ? 'Enviar expediente a Tegucigalpa' : 'Retornar al inventario · ' + tramiteIp.titulo.expediente }}</h2>
                     <form v-if="tramiteIp.tipo === 'envio'" class="filters" @submit.prevent="buscarIp">
                         <label>Buscar expediente<input v-model.trim="formularioIp.expediente" required></label>
                         <button class="primary" :disabled="busy">Buscar</button>
@@ -1191,8 +1221,14 @@ watch(busy, loading => {
                 </section>
 
                 <p v-if="!rows.length">{{ preview ? 'Sin registros de ejemplo para esta vista.' : 'No hay registros para mostrar.' }}</p>
-                <div v-else class="table-wrap" :class="{ 'company-ledger': page === 'empresas' }"><table>
+                <div v-else class="table-wrap" :class="{ 'company-ledger': page === 'empresas', 'tegus-ledger': page === 'tegus' }"><table>
                     <thead>
+                        <tr v-if="page === 'tegus'">
+                            <th colspan="9" scope="colgroup">Datos del título</th><th colspan="3" scope="colgroup">Valores</th>
+                            <th colspan="6" scope="colgroup">Cálculo de la mora</th><th colspan="3" scope="colgroup">Registro de la Propiedad</th>
+                            <th colspan="4" scope="colgroup">Registro INA</th><th colspan="2" scope="colgroup">Clasificación</th>
+                            <th :colspan="consultaRegional || preview ? 3 : 4" scope="colgroup">Envío al IP</th>
+                        </tr>
                         <tr v-if="page === 'empresas'"><th colspan="13" scope="colgroup">Cartera de empresas campesinas</th><th colspan="5" scope="colgroup">Cálculo de la mora</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
                         <tr><th v-if="page === 'empresas'" scope="col">N.º</th><th v-for="[key, label] in columns" :key="key" scope="col">{{ label }}</th><th v-if="page === 'tegus' && !consultaRegional && !preview" scope="col">Acciones</th></tr>
                     </thead>

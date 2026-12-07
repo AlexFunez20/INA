@@ -7,6 +7,7 @@ use App\Http\Requests\AnularTituloRequest;
 use App\Http\Requests\TituloRequest;
 use App\Http\Resources\TituloResource;
 use App\Models\Abono;
+use App\Models\EnvioIp;
 use App\Models\MovimientoInventario;
 use App\Models\Titulo;
 use App\Traits\ApiResponse;
@@ -92,7 +93,26 @@ class TituloController extends Controller
 
     public function store(TituloRequest $request): JsonResponse
     {
-        $titulo = Titulo::create($request->validated());
+        $titulo = DB::transaction(function () use ($request) {
+            $datos = $request->validated();
+            $datosEnvio = $datos['envio_ip'] ?? null;
+            unset($datos['envio_ip']);
+
+            $titulo = new Titulo($datos);
+            if ($datosEnvio !== null) {
+                $titulo->estado = Titulo::ESTADO_EN_IP;
+            }
+            $titulo->save();
+
+            if ($datosEnvio !== null) {
+                $envio = new EnvioIp($datosEnvio);
+                $envio->regional_id = $titulo->regional_id;
+                $envio->save();
+                $envio->titulos()->create(['titulo_id' => $titulo->id]);
+            }
+
+            return $titulo;
+        }, 3);
 
         return $this->success(new TituloResource($titulo->refresh()->load(self::RELACIONES)), 'Título registrado.', 201);
     }
