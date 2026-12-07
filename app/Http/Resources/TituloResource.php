@@ -13,6 +13,8 @@ class TituloResource extends JsonResource
             'id' => $this->id,
             'regional_nombre' => $this->whenHas('regional_nombre'),
             'fecha_alta' => $this->whenHas('regional_nombre', fn () => $this->created_at?->toDateString()),
+            'fecha_ingreso' => $this->when($this->relationLoaded('entradaInventario'),
+                fn () => ($this->entradaInventario?->fecha ?? ($this->importado_inventario ? null : $this->created_at))?->toDateString()),
             'numero' => $this->numero,
             'expediente' => $this->expediente,
             'estado' => $this->estado,

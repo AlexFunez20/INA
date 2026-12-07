@@ -248,17 +248,14 @@ class OperacionesRegionales extends Page
         }
         abort_unless(in_array($indicador, ['recibidos', 'entregados'], true), 404);
         $mes = now('America/Tegucigalpa')->startOfMonth();
-        $tipo = $indicador === 'recibidos' ? MovimientoInventario::ENTRADA : MovimientoInventario::ENTREGA;
-        $movimientos = MovimientoInventario::query()->whereColumn('titulo_id', 'titulos.id')->where('tipo', $tipo);
+        $desde = $mes->toDateString();
+        $hasta = $mes->copy()->endOfMonth()->toDateString();
+        if ($indicador === 'recibidos') {
+            return $query->ingresadosEntre($desde, $hasta);
+        }
 
-        return $query->where(function (Builder $query) use ($movimientos, $mes, $indicador): void {
-            $query->whereExists((clone $movimientos)->whereBetween('fecha', [$mes->toDateString(), $mes->copy()->endOfMonth()->toDateString()])->selectRaw('1')->toBase());
-            if ($indicador === 'recibidos') {
-                $query->orWhere(fn (Builder $query) => $query
-                    ->whereBetween('titulos.created_at', [$mes->toDateTimeString(), $mes->copy()->endOfMonth()->toDateTimeString()])
-                    ->whereNotExists($movimientos->selectRaw('1')->toBase()));
-            }
-        });
+        return $query->whereExists(MovimientoInventario::query()->whereColumn('titulo_id', 'titulos.id')
+            ->where('tipo', MovimientoInventario::ENTREGA)->whereBetween('fecha', [$desde, $hasta])->selectRaw('1')->toBase());
     }
 
     private function ordenesConSaldo(Builder $orden): Builder

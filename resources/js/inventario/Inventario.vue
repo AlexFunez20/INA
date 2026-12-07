@@ -330,8 +330,8 @@ async function load(number = 1) {
     }
     const query = new URLSearchParams({ page: number });
     if (page.value === 'nuevos') {
-        query.set('registro_desde', periodStart);
-        query.set('registro_hasta', periodEnd);
+        query.set('ingreso_desde', periodStart);
+        query.set('ingreso_hasta', periodEnd);
     }
     Object.entries(page.value === 'panel' ? filters : {}).filter(([, value]) => value).forEach(([key, value]) => query.set(key, value));
     if (page.value === 'diario') Object.entries(diary).filter(([, value]) => value).forEach(([key, value]) => query.set(key, value));
@@ -791,9 +791,9 @@ watch(busy, loading => {
                     <button class="primary" :disabled="busy">Buscar</button>
                 </form>
                 <div class="table-wrap"><table>
-                    <thead><tr><th>Expediente</th><th>Beneficiario</th><th>Municipio</th><th>Estado</th><th v-if="page === 'panel'">Monto pendiente</th></tr></thead>
-                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell">{{ money(item.saldo_pendiente ?? amountBeforeOrder(item)) }}<small v-if="item.saldo_pendiente == null && amountBeforeOrder(item)" class="pending-order">Sin orden emitida</small></td></tr>
-                    <tr v-if="!matches.length"><td :colspan="page === 'panel' ? 5 : 4">No hay expedientes para mostrar.</td></tr></tbody>
+                    <thead><tr><th>Expediente</th><th>Beneficiario</th><th>Municipio</th><th>Estado</th><th v-if="page === 'panel'">Monto pendiente</th><th v-if="page === 'nuevos'">Fecha de ingreso</th></tr></thead>
+                    <tbody><tr v-for="item in matches" :key="item.id"><td><button type="button" class="link" :disabled="busy" @click="openRecord(item)">{{ item.expediente }}</button></td><td>{{ item.beneficiario?.nombre }}</td><td>{{ item.municipio?.nombre }}</td><td><span class="title-status" :data-state="item.estado">{{ status(item.estado) }}</span></td><td v-if="page === 'panel'" class="money-cell">{{ money(item.saldo_pendiente ?? amountBeforeOrder(item)) }}<small v-if="item.saldo_pendiente == null && amountBeforeOrder(item)" class="pending-order">Sin orden emitida</small></td><td v-if="page === 'nuevos'">{{ item.fecha_ingreso || '—' }}</td></tr>
+                    <tr v-if="!matches.length"><td colspan="5">No hay expedientes para mostrar.</td></tr></tbody>
                 </table></div>
             </section>
             <Balance v-else-if="page === 'balance'" :rows="rows" :regional="session.regional_nombre" />

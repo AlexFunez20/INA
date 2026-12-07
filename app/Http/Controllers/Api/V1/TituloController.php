@@ -24,8 +24,10 @@ class TituloController extends Controller
     public function index(Request $request): JsonResponse
     {
         $filtros = $this->filtros($request);
-        $base = Titulo::query()->filtrar($filtros);
-        $titulos = (clone $base)->with(self::RELACIONES)
+        $porIngreso = isset($filtros['ingreso_desde'], $filtros['ingreso_hasta']);
+        $base = Titulo::query()->filtrar($filtros)
+            ->when($porIngreso, fn ($q) => $q->ingresadosEntre($filtros['ingreso_desde'], $filtros['ingreso_hasta']));
+        $titulos = (clone $base)->with(self::RELACIONES)->when($porIngreso, fn ($q) => $q->with('entradaInventario'))
             ->with(['ordenIngresoVigente' => fn ($query) => $query->withSum([
                 'abonos as total_abonado' => fn ($abonos) => $abonos->where('estado', Abono::ESTADO_ACTIVO),
             ], 'monto')])
@@ -33,7 +35,7 @@ class TituloController extends Controller
             ->paginate(min(max($request->integer('per_page', 15), 1), 100));
 
         $extra = [];
-        if (isset($filtros['registro_desde'], $filtros['registro_hasta'])) {
+        if ($porIngreso || isset($filtros['registro_desde'], $filtros['registro_hasta'])) {
             $confirmadas = MovimientoInventario::where('tipo', MovimientoInventario::ENTRADA)
                 ->whereIn('titulo_id', (clone $base)->select('id'))
                 ->distinct()->count('titulo_id');
@@ -142,6 +144,8 @@ class TituloController extends Controller
         $rules = [
             'buscar' => ['nullable', 'string'],
             'beneficiario' => ['nullable', 'string', 'max:200'],
+            'ingreso_desde' => ['required_with:ingreso_hasta', 'nullable', 'date_format:Y-m-d'],
+            'ingreso_hasta' => ['required_with:ingreso_desde', 'nullable', 'date_format:Y-m-d', 'after_or_equal:ingreso_desde'],
             'registro_desde' => ['nullable', 'date_format:Y-m-d'],
             'registro_hasta' => ['nullable', 'date_format:Y-m-d'],
             'expediente' => ['nullable', 'string'],

@@ -104,6 +104,22 @@ class Titulo extends Model
         );
     }
 
+    public function entradaInventario(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(MovimientoInventario::class)->where('tipo', MovimientoInventario::ENTRADA);
+    }
+
+    public function scopeIngresadosEntre(Builder $query, string $desde, string $hasta): Builder
+    {
+        return $query->where(function (Builder $query) use ($desde, $hasta): void {
+            $query->whereHas('entradaInventario', fn (Builder $entrada) => $entrada->whereBetween('fecha', [$desde, $hasta]))
+                ->orWhere(fn (Builder $alta) => $alta->where('titulos.importado_inventario', false)
+                    ->whereDoesntHave('entradaInventario')
+                    ->whereDate('titulos.created_at', '>=', $desde)->whereDate('titulos.created_at', '<=', $hasta));
+        });
+    }
+
+
     public function scopeFiltrar(Builder $query, array $f): Builder
     {
         return $query

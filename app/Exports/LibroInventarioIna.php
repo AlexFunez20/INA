@@ -45,7 +45,7 @@ class LibroInventarioIna implements WithMultipleSheets
             'Invent EACP' => $empresas->map(fn (Titulo $titulo, int $i) => $this->empresa($titulo, $filas[$i]))->values(),
             'BALANCE' => $this->balance($cartera),
             'Titulos Nuevos' => $titulos->map(function (Titulo $titulo, int $i) use ($filas, $entradas) {
-                $fecha = $entradas->get($titulo->id) ?? $titulo->created_at;
+                $fecha = $entradas->get($titulo->id) ?? ($titulo->importado_inventario ? null : $titulo->created_at);
                 if ($fecha?->format('Y-m') !== substr($this->corte, 0, 7)) {
                     return null;
                 }
