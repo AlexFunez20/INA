@@ -31,6 +31,7 @@ class ImportacionController extends Controller
     //POST importaciones/inventario/previsualizar
     public function previsualizar(ImportacionArchivoRequest $request): JsonResponse
     {
+        $this->validarDestinoAdministrativo($request);
         $hoja = $request->input('hoja') ?: config('importacion.hoja_inventario');
 
         try {
@@ -63,6 +64,7 @@ class ImportacionController extends Controller
     //POST importaciones/inventario/confirmar
     public function confirmar(Request $request): JsonResponse
     {
+        $this->validarDestinoAdministrativo($request);
         $token = $request->validate(
             ['token' => ['required', 'uuid']],
             ['token.required' => 'Falta el código de la vista previa.', 'token.uuid' => 'El código de la vista previa no es válido.'],
@@ -79,6 +81,12 @@ class ImportacionController extends Controller
         Cache::forget($this->llave($token));
 
         return $this->success($creados, "Importación terminada: {$creados['titulos']} títulos cargados.", 201);
+    }
+
+    private function validarDestinoAdministrativo(Request $request): void
+    {
+        abort_if($request->routeIs('admin.importacion.*') && ! $request->attributes->has('regional_id'),
+            422, 'Seleccioná la regional de destino.');
     }
 
     private function llave(string $token): string

@@ -61,6 +61,8 @@ Route::middleware(['auth:sanctum', \App\Http\Middleware\RegionalAutorizada::clas
         \Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful::class,
         \App\Http\Middleware\AdministradorGeneral::class,
     ])->prefix('administracion/consulta')->group(function () {
+        Route::post('importaciones/inventario/previsualizar', [ImportacionController::class, 'previsualizar'])->name('admin.importacion.previsualizar');
+        Route::post('importaciones/inventario/confirmar', [ImportacionController::class, 'confirmar'])->name('admin.importacion.confirmar');
         Route::get('consolidado', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'consolidado']);
         Route::get('inventario/excel', \App\Http\Controllers\Api\V1\InventarioExcelController::class);
         Route::get('panel', [\App\Http\Controllers\Api\V1\AdministracionRegionalController::class, 'resumenInventario']);

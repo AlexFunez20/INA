@@ -79,6 +79,22 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Análisis de las filas ---------- */
 
+    public function test_admin_importa_solo_en_la_regional_de_la_vista_previa(): void
+    {
+        $primera = \App\Models\Regional::firstOrFail();
+        $destino = \App\Models\Regional::create(['nombre' => 'Destino de prueba']);
+        $this->usarHoja($this->hoja($this->titulo(['expediente' => 'IMPORT-ADMIN'])));
+        $ruta = '/api/v1/administracion/consulta/importaciones/inventario/';
+        $this->postJson($ruta.'previsualizar', ['archivo' => $this->archivo()])->assertUnprocessable();
+        $token = $this->postJson($ruta.'previsualizar', ['archivo' => $this->archivo()], ['X-Regional-Id' => $destino->id])
+            ->assertOk()->json('data.token');
+        $this->assertNotEmpty($token);
+        $this->postJson($ruta.'confirmar', ['token' => $token], ['X-Regional-Id' => $primera->id])->assertUnprocessable();
+        $this->postJson($ruta.'confirmar', ['token' => $token], ['X-Regional-Id' => $destino->id])->assertCreated();
+        $this->assertDatabaseHas('titulos', ['expediente' => 'IMPORT-ADMIN', 'regional_id' => $destino->id]);
+    }
+
+
     public function test_analiza_filas_validas_con_totales_y_omite_subtotales_y_filas_en_blanco(): void
     {
         $hoja = $this->hoja(

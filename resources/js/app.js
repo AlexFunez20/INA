@@ -16,5 +16,5 @@ if (admin) {
 const regionalInventory = document.querySelector('[data-inventario-regional]');
 if (regionalInventory) {
     import('./administracion/InventarioRegional.vue').then(({ default: InventarioRegional }) =>
-        createApp(InventarioRegional).mount(regionalInventory));
+        createApp(InventarioRegional, { csrf: regionalInventory.dataset.csrf }).mount(regionalInventory));
 }
