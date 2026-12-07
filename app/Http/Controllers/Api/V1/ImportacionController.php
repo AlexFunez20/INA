@@ -40,7 +40,8 @@ class ImportacionController extends Controller
         }
 
         $prueba = app()->environment('local') && $request->boolean('modo_prueba');
-        $analisis = $this->servicio->analizar($filas, $nombreHoja, $prueba);
+        $complementos = $request->filled('hoja') ? [] : $this->lector->complementosInventario($request->file('archivo')->getRealPath());
+        $analisis = $this->servicio->analizar($filas, $nombreHoja, $prueba, $complementos);
         $resultado = $analisis['resultado'];
 
         $resultado['token'] = null;

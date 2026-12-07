@@ -34,6 +34,7 @@ class ResumenMensualController extends Controller
         // Los títulos existentes sin acta de entrada usan la fecha de alta en el inventario.
         $altasSinEntrada = Titulo::query()
             ->join('beneficiarios as b', 'b.id', '=', 'titulos.beneficiario_id')
+            ->where('titulos.importado_inventario', false)
             ->whereDate('titulos.created_at', '<=', $fin)
             ->whereNotExists(function ($query): void {
                 $query->selectRaw('1')->from('movimientos_inventario as entrada')

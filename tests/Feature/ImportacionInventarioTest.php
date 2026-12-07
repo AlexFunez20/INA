@@ -79,6 +79,39 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Análisis de las filas ---------- */
 
+    public function test_reimportar_complementa_titulos_sin_inventar_fechas_de_envio_o_entrega(): void
+    {
+        $hoja = $this->hoja($this->titulo(['expediente' => 'TEG-1']), $this->titulo(['expediente' => 'ENT-1']));
+        $servicio = $this->servicio();
+        $servicio->importar($servicio->analizar($hoja)['filas']);
+        $tegus = $hoja[9];
+        array_splice($tegus, 17, 0, [null]);
+        $entrada = array_fill(0, 14, null);
+        $entrada[2] = 'ENT-1';
+        $entrada[13] = '12/04/2026';
+        $entrega = [null, null, null, 'ENT-1'];
+
+        $analisis = $servicio->analizar($hoja, 'INVENTARIO', false, [
+            'tegus' => [...array_fill(0, 9, []), $tegus],
+            'nuevos' => [...array_fill(0, 9, []), $entrada],
+            'entregados' => [...array_fill(0, 6, []), $entrega],
+            'gratuitos' => ['ENT-1'],
+        ]);
+        $this->assertTrue($analisis['resultado']['puede_confirmar']);
+        $servicio->importar($analisis['filas']);
+        $servicio->importar($analisis['filas']);
+
+        $this->assertDatabaseCount('titulos', 2);
+        $this->assertDatabaseCount('movimientos_inventario', 1);
+        $this->assertDatabaseHas('movimientos_inventario', ['tipo' => 'entrada', 'fecha' => '2026-04-12']);
+        $this->assertSame('Gratuito', Titulo::where('expediente', 'ENT-1')->firstOrFail()->tipoTitulo->nombre);
+        $this->getJson('/api/v1/ip/titulos')->assertOk()
+            ->assertJsonPath('data.0.expediente', 'TEG-1')->assertJsonPath('data.0.fecha_envio', null);
+        $this->getJson('/api/v1/inventario/resumen-mensual?anio=2026')->assertOk()
+            ->assertJsonCount(1, 'data.grupos')->assertJsonPath('data.grupos.0.mes', '04');
+    }
+
+
     public function test_operador_importa_en_su_regional_aunque_envie_otra_en_el_encabezado(): void
     {
         $regional = \App\Models\Regional::firstOrFail();

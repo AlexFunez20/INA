@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Beneficiario;
+use App\Models\MovimientoInventario;
 use App\Models\Municipio;
 use App\Models\TipoTitulo;
 use App\Models\Titulo;
@@ -29,15 +30,18 @@ class ImportacionInventarioService
     /** Municipios y tipos que ya existen, cargados una vez por operación: [modelo => [clave => id]]. */
     private array $catalogos = [];
 
-    public function analizar(array $hoja, ?string $nombreHoja = null, bool $prueba = false): array
+    public function analizar(array $hoja, ?string $nombreHoja = null, bool $prueba = false, array $complementos = []): array
     {
         $this->catalogos = [];
         $columnas = $this->indicesDeColumnas();
+        [$hoja, $metadatos] = $this->prepararComplementos($hoja, $complementos);
+        $esLibro = (bool) array_filter($complementos);
         $inicio = $this->filaInicial($hoja, $columnas['expediente']);
 
         $existentes = Titulo::pluck('expediente')->mapWithKeys(fn ($e) => [$this->clave($e) => true])->all();
 
         $validas = [];
+        $actualizaciones = [];
         $errores = [];
         $yaExistentes = [];
         $vistos = [];
@@ -80,6 +84,11 @@ class ImportacionInventarioService
                     $vistos[$k] = $nFila;
                 }
 
+                if ($esLibro && isset($existentes[$k])) {
+                    $actualizaciones[$k] = ['expediente' => $expediente, 'complementos' => $metadatos[$k] ?? []];
+
+                    continue;
+                }
                 if (! $fallas && isset($existentes[$k])) {
                     $avisos[] = ['fila' => $nFila, 'expediente' => $expediente, 'mensajes' => ['El expediente ya estaba en la base y se omitirá.']];
                     $yaExistentes[] = ['fila' => $nFila, 'expediente' => $expediente];
@@ -98,17 +107,19 @@ class ImportacionInventarioService
                 continue;
             }
 
+            if ($esLibro) {
+                $datos['complementos'] = $metadatos[$this->clave($expediente)] ?? [];
+            }
             $datos['fila'] = $nFila;
             $validas[] = $datos;
         }
 
         $resultado = $this->resultado($validas, $errores, $yaExistentes, $leidas, $subtotales, $inicio, $nombreHoja, $encabezados);
-        if ($prueba) {
-            $resultado['puede_confirmar'] = $validas !== [];
-        }
+        $resultado['resumen']['para_actualizar'] = count($actualizaciones);
+        $resultado['puede_confirmar'] = ($prueba || $errores === []) && ($validas !== [] || $actualizaciones !== []);
 
         return [
-            'filas' => $validas,
+            'filas' => [...$validas, ...array_values($actualizaciones)],
             'resultado' => $resultado + ['avisos' => $avisos, 'modo_prueba' => $prueba],
         ];
     }
@@ -124,12 +135,21 @@ class ImportacionInventarioService
             $beneficiarios = [];
             $creados = ['titulos' => 0, 'beneficiarios' => 0, 'municipios' => 0, 'tipos_titulo' => 0, 'omitidos_ya_existentes' => 0];
 
-            $existentes = Titulo::pluck('expediente')->mapWithKeys(fn ($e) => [$this->clave($e) => true])->all();
+            $existentes = Titulo::pluck('expediente', 'id')->mapWithKeys(fn ($e, $id) => [$this->clave($e) => $id])->all();
 
             foreach ($filas as $f) {
                 if (isset($existentes[$this->clave($f['expediente'])])) {
                     $creados['omitidos_ya_existentes']++;
+                    if (isset($f['complementos'])) {
+                        $registrado = Titulo::find($existentes[$this->clave($f['expediente'])]);
+                        if ($registrado) {
+                            $this->aplicarComplementos($registrado, $f['complementos']);
+                        }
+                    }
 
+                    continue;
+                }
+                if (! array_key_exists('municipio', $f)) {
                     continue;
                 }
 
@@ -152,7 +172,7 @@ class ImportacionInventarioService
                     $beneficiarios[$bk] = $this->buscarBeneficiario($f) ?? $this->crearBeneficiario($f, $creados);
                 }
 
-                Titulo::create([
+                $titulo = Titulo::create([
                     'expediente' => $f['expediente'],
                     'beneficiario_id' => $beneficiarios[$bk],
                     'municipio_id' => $municipios[$mk],
@@ -173,11 +193,100 @@ class ImportacionInventarioService
                     'ina_fecha' => $f['ina_fecha'],
                 ]);
 
+                $existentes[$this->clave($f['expediente'])] = $titulo->id;
+                if (isset($f['complementos'])) {
+                    $this->aplicarComplementos($titulo, $f['complementos']);
+                }
                 $creados['titulos']++;
             }
 
             return $creados;
         });
+    }
+
+    private function prepararComplementos(array $hoja, array $complementos): array
+    {
+        if (! array_filter($complementos)) {
+            return [$hoja, []];
+        }
+
+        $metadatos = [];
+        $indices = $this->indicesDeColumnas();
+        $expedientes = [];
+        foreach ($hoja as $fila) {
+            $expedientes[$this->clave($this->texto($fila[2] ?? null))] = true;
+        }
+        foreach ($complementos['gratuitos'] ?? [] as $expediente) {
+            $metadatos[$this->clave($this->texto($expediente))]['gratuito'] = true;
+        }
+        $columnaEntrega = null;
+        foreach (array_slice($complementos['entregados'] ?? [], 0, 6) as $encabezado) {
+            foreach ($encabezado as $indice => $celda) {
+                if (in_array($this->clave($this->texto($celda)), ['FECHA DE ENTREGA', 'FECHA ENTREGA'], true)) {
+                    $columnaEntrega = $indice;
+                }
+            }
+        }
+        foreach (['nuevos' => [2, 13, 'entrada'], 'entregados' => [3, $columnaEntrega, 'entrega']] as $nombre => [$columna, $colFecha, $tipo]) {
+            foreach (array_slice($complementos[$nombre] ?? [], $nombre === 'nuevos' ? 9 : 6) as $fila) {
+                $expediente = $this->clave($this->texto($fila[$columna] ?? null));
+                if ($expediente === '' || ! isset($expedientes[$expediente]) || $this->esSubtotal($expediente)) {
+                    continue;
+                }
+                if ($tipo === 'entrega') {
+                    $metadatos[$expediente]['entregado'] = true;
+                }
+                $fallas = [];
+                $fecha = $colFecha === null ? null : $this->fecha($fila[$colFecha] ?? null, 'Fecha del movimiento', $fallas);
+                if ($fecha !== null && (! isset($metadatos[$expediente][$tipo]) || $fecha < $metadatos[$expediente][$tipo])) {
+                    $metadatos[$expediente][$tipo] = $fecha;
+                }
+            }
+        }
+
+        foreach (array_slice($complementos['tegus'] ?? [], 9) as $fila) {
+            $nombre = $this->texto($fila[1] ?? null);
+            $codigo = $this->texto($fila[2] ?? null);
+            $expediente = $this->clave($codigo);
+            if ($nombre === null || $codigo === null || $this->texto($fila[4] ?? null) === null
+                || $this->esEncabezadoRepetido($fila, $indices, $codigo)
+                || $this->esSubtotal($codigo) || $this->esSubtotal($nombre)) {
+                continue;
+            }
+            $metadatos[$expediente]['tegus'] = true;
+            if (! isset($expedientes[$expediente])) {
+                array_splice($fila, 17, 1);
+                $hoja[] = $fila;
+                $expedientes[$expediente] = true;
+            }
+        }
+
+        return [$hoja, $metadatos];
+    }
+
+    private function aplicarComplementos(Titulo $titulo, array $datos): void
+    {
+        $titulo->importado_inventario = true;
+        if (! empty($datos['tegus']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
+            $titulo->estado = Titulo::ESTADO_EN_IP;
+        } elseif (! empty($datos['entregado']) && $titulo->estado === Titulo::ESTADO_EN_EXISTENCIA) {
+            $titulo->estado = Titulo::ESTADO_ENTREGADO;
+        }
+        if (! empty($datos['gratuito'])) {
+            $titulo->tipo_titulo_id = TipoTitulo::firstOrCreate(['nombre' => 'Gratuito'])->id;
+        }
+        $titulo->save();
+
+        foreach ([MovimientoInventario::ENTRADA => 'Títulos Nuevos', MovimientoInventario::ENTREGA => 'Tit Entregados'] as $tipo => $hoja) {
+            if (! isset($datos[$tipo]) || ($tipo === MovimientoInventario::ENTREGA && $titulo->estado !== Titulo::ESTADO_ENTREGADO)) {
+                continue;
+            }
+            MovimientoInventario::firstOrCreate(['titulo_id' => $titulo->id, 'tipo' => $tipo], [
+                'fecha' => $datos[$tipo], 'lugar' => $titulo->municipio?->nombre ?? 'Regional',
+                'responsable' => auth()->user()?->name ?? 'Importación Excel',
+                'observaciones' => 'Fecha registrada en la hoja '.$hoja,
+            ]);
+        }
     }
 
     /* ---------------------------------------------------------------- lectura de una fila */

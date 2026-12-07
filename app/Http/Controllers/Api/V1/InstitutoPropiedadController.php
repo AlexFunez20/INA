@@ -138,33 +138,35 @@ class InstitutoPropiedadController extends Controller
         $plazo = (int) ($v['plazo_dias'] ?? config('ip.plazo_dias'));
         $limite = $corte->copy()->subDays($plazo)->toDateString();
 
-        $base = EnvioIpTitulo::query()
-            ->whereNull('fecha_retorno')
-            ->whereHas('titulo', fn ($t) => $t
-                ->where('estado', Titulo::ESTADO_EN_IP)
-                ->when($v['municipio_id'] ?? null, fn ($q, $m) => $q->where('municipio_id', $m))
-                ->when($request->filled('buscar'), fn ($q) => $q->where(function ($q) use ($request) {
-                    $texto = $request->input('buscar');
-                    $q->where('expediente', 'like', "%{$texto}%")
-                        ->orWhereHas('beneficiario', fn ($b) => $b->where('nombre', 'like', "%{$texto}%")->orWhere('identidad', 'like', "%{$texto}%"));
-                })));
+        $envios = EnvioIpTitulo::query()->whereNull('fecha_retorno')
+            ->selectRaw('titulo_id, MAX(id) as vinculo_id')->groupBy('titulo_id');
+
+        $base = Titulo::query()->where('titulos.estado', Titulo::ESTADO_EN_IP)
+            ->leftJoinSub($envios, 'pendientes', 'pendientes.titulo_id', '=', 'titulos.id')
+            ->leftJoin('envio_ip_titulos as vinculo', 'vinculo.id', '=', 'pendientes.vinculo_id')
+            ->leftJoin('envios_ip as envio', 'envio.id', '=', 'vinculo.envio_ip_id')
+            ->when($v['municipio_id'] ?? null, fn ($q, $m) => $q->where('titulos.municipio_id', $m))
+            ->when($request->filled('buscar'), fn ($q) => $q->where(function ($q) use ($request) {
+                $texto = $request->input('buscar');
+                $q->where('titulos.expediente', 'like', "%{$texto}%")
+                    ->orWhereHas('beneficiario', fn ($b) => $b->where('nombre', 'like', "%{$texto}%")->orWhere('identidad', 'like', "%{$texto}%"));
+            }));
 
         $total = (clone $base)->count();
-        $pasados = (clone $base)->whereHas('envio', fn ($e) => $e->whereDate('fecha', '<', $limite))->count();
+        $pasados = (clone $base)->whereDate('envio.fecha', '<', $limite)->count();
 
         $filas = $base
-            ->when($request->boolean('solo_pasados'), fn ($q) => $q->whereHas('envio', fn ($e) => $e->whereDate('fecha', '<', $limite)))
-            ->with(['envio', 'titulo.beneficiario', 'titulo.municipio'])
-            ->join('envios_ip', 'envios_ip.id', '=', 'envio_ip_titulos.envio_ip_id')
-            ->orderBy('envios_ip.fecha')
-            ->orderBy('envio_ip_titulos.id')
-            ->select('envio_ip_titulos.*')
+            ->when($request->boolean('solo_pasados'), fn ($q) => $q->whereDate('envio.fecha', '<', $limite))
+            ->with(['beneficiario', 'municipio'])
+            ->orderBy('envio.fecha')->orderBy('titulos.id')
+            ->select('titulos.*', 'envio.id as envio_id', 'envio.referencia', 'envio.responsable', 'envio.fecha as fecha_envio')
             ->paginate((int) ($v['per_page'] ?? 50));
+
 
         return response()->json([
             'ok' => true,
             'message' => 'OK',
-            'data' => $filas->getCollection()->map(fn (EnvioIpTitulo $f) => $this->presentarEnIp($f, $corte, $plazo))->values(),
+            'data' => $filas->getCollection()->map(fn (Titulo $f) => $this->presentarEnIp($f, $corte, $plazo))->values(),
             'meta' => [
                 'current_page' => $filas->currentPage(),
                 'per_page' => $filas->perPage(),
@@ -276,25 +278,26 @@ class InstitutoPropiedadController extends Controller
         return max(0, (int) $inicio->diffInDays($fin, false));
     }
 
-    private function presentarEnIp(EnvioIpTitulo $fila, Carbon $corte, int $plazo): array
+    private function presentarEnIp(Titulo $titulo, Carbon $corte, int $plazo): array
     {
-        $titulo = $fila->titulo;
-        $dias = $this->dias($fila->envio->fecha, $fila->fecha_retorno, $corte);
+        $fecha = $titulo->fecha_envio ? Carbon::parse($titulo->fecha_envio) : null;
+        $dias = $fecha ? $this->dias($fecha, null, $corte) : null;
 
         return [
             'titulo_id' => $titulo->id,
             'expediente' => $titulo->expediente,
             'beneficiario' => $titulo->beneficiario?->nombre,
             'municipio' => $titulo->municipio?->nombre,
-            'envio_id' => $fila->envio_ip_id,
-            'referencia' => $fila->envio->referencia,
-            'responsable' => $fila->envio->responsable,
-            'fecha_envio' => $fila->envio->fecha->format('Y-m-d'),
+            'envio_id' => $titulo->envio_id,
+            'referencia' => $titulo->referencia,
+            'responsable' => $titulo->responsable,
+            'fecha_envio' => $fecha?->toDateString(),
             'dias_en_ip' => $dias,
-            'pasado_de_plazo' => $dias > $plazo,
-            'dias_de_retraso' => max(0, $dias - $plazo),
+            'pasado_de_plazo' => $dias !== null && $dias > $plazo,
+            'dias_de_retraso' => $dias === null ? null : max(0, $dias - $plazo),
         ];
     }
+
 
     private function presentarEnvio(EnvioIp $envio): array
     {

@@ -46,6 +46,71 @@ class LectorExcel
         return [$filas, $nombre];
     }
 
+    public function complementosInventario(string $ruta): array
+    {
+        try {
+            $libro = $this->abrir($ruta);
+        } catch (RuntimeException) {
+            return [];
+        }
+
+        try {
+            $hojas = collect($libro->getAllSheets())->keyBy(fn ($hoja) => $this->nombreNormalizado($hoja->getTitle()));
+            $leer = function (string $nombre) use ($hojas): array {
+                $hoja = $hojas->get($nombre);
+                if ($hoja === null) {
+                    return [];
+                }
+
+                $filas = $hoja->toArray(null, false, false, false);
+                foreach ($hoja->getCellCollection()->getCoordinates() as $coordenada) {
+                    $celda = $hoja->getCell($coordenada);
+                    if ($celda->isFormula()) {
+                        $columna = \PhpOffice\PhpSpreadsheet\Cell\Coordinate::columnIndexFromString($celda->getColumn());
+                        $filas[$celda->getRow() - 1][$columna - 1] = $celda->getOldCalculatedValue();
+                    }
+                }
+
+                return $filas;
+            };
+            $gratuitos = [];
+            $inventario = $hojas->get('INVENTARIO');
+            $balance = $hojas->get('BALANCE');
+            if ($inventario && $balance) {
+                for ($fila = 10; $fila <= $balance->getHighestDataRow('D'); $fila++) {
+                    $formula = (string) $balance->getCell('D'.$fila)->getValue();
+                    if (! preg_match('/^=\s*\+?\s*\x27?INVENTARIO\x27?!\$?A\$?(\d+)$/i', $formula, $referencia)) {
+                        continue;
+                    }
+                    $fin = (int) $referencia[1];
+                    $cantidad = (int) $inventario->getCell('A'.$fin)->getCalculatedValue();
+                    $inicio = $fin - $cantidad + 1;
+                    if ($cantidad < 1 || $inicio < 10 || (int) $inventario->getCell('A'.$inicio)->getValue() !== 1) {
+                        continue;
+                    }
+                    for ($i = $inicio; $i <= $fin; $i++) {
+                        $gratuitos[] = $inventario->getCell('C'.$i)->getValue();
+                    }
+                }
+            }
+
+            return [
+                'tegus' => $leer('TITULOS EN TEGUS'),
+                'nuevos' => $leer('TITULOS NUEVOS'),
+                'entregados' => $leer('TIT ENTREGADOS'),
+                'gratuitos' => $gratuitos,
+            ];
+        } finally {
+            $libro->disconnectWorksheets();
+        }
+    }
+
+    private function nombreNormalizado(string $nombre): string
+    {
+        return strtoupper(trim(\Illuminate\Support\Str::ascii($nombre)));
+    }
+
+
     private function abrir(string $ruta)
     {
         if (! self::disponible()) {

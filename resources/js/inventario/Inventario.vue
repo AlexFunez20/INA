@@ -814,7 +814,7 @@ watch(busy, loading => {
                 <p v-if="importMessage" role="status">{{ importMessage }}</p>
                 <template v-if="importReview">
                     <dl>
-                        <div v-for="[label, value] in [['Filas leídas', importReview.resumen.filas_leidas], ['Nuevas válidas', importReview.resumen.validas], ['Ya existentes', importReview.resumen.ya_existentes], ['Con errores', importReview.resumen.con_errores]]" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
+                        <div v-for="[label, value] in [['Filas leídas', importReview.resumen.filas_leidas], ['Nuevas válidas', importReview.resumen.validas], ['Expedientes para completar', importReview.resumen.para_actualizar ?? 0], ['Ya existentes', importReview.resumen.ya_existentes], ['Con errores', importReview.resumen.con_errores]]" :key="label"><dt>{{ label }}</dt><dd>{{ value }}</dd></div>
                     </dl>
                     <ul v-if="importReview.errores.length"><li v-for="item in importReview.errores" :key="item.fila">Fila {{ item.fila }} {{ item.expediente }} — {{ item.errores.join(' · ') }}</li></ul>
                     <p v-if="importReview.errores_ocultos">{{ importReview.errores_ocultos }} filas con errores adicionales.</p>
