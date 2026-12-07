@@ -682,7 +682,7 @@ class ImportacionInventarioService
             } else {
                 $t = trim((string) $v);
 
-                if ($t === '') {
+                if ($t === '' || preg_match('#^[/\.\-\s]+$#u', $t) === 1) {
                     return null;
                 }
 

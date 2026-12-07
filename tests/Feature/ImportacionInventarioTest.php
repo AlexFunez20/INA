@@ -79,6 +79,17 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Análisis de las filas ---------- */
 
+    public function test_separadores_sin_numeros_se_leen_como_fecha_vacia(): void
+    {
+        $resultado = $this->servicio()->analizar($this->hoja($this->titulo([
+            'fecha_incoado' => '/ /',
+        ])));
+
+        $this->assertTrue($resultado['resultado']['puede_confirmar']);
+        $this->assertEmpty($resultado['resultado']['avisos']);
+        $this->assertNull($resultado['filas'][0]['fecha_incoado']);
+    }
+
     public function test_invent_eacp_importa_empresas_y_su_fecha_de_recepcion_sin_duplicados(): void
     {
         $principal = $this->hoja($this->titulo(['expediente' => 'EACP-EXISTENTE']));
