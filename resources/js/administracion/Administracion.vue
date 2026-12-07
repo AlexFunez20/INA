@@ -60,7 +60,7 @@ function openForm(item = null, password = false) {
     message.value = '';
     populate(item, password);
     correoEditado.value = false;
-    sufijoCorreo.value = Math.floor(Math.random() * 900) + 100;
+    sufijoCorreo.value = Math.floor(Math.random() * 20) + 1;
     dialog.value.showModal();
     formOpen.value = true;
 }
