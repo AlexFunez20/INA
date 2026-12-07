@@ -75,7 +75,18 @@ class ImportacionController extends Controller
             return $this->error('La vista previa venció o no existe. Sube el archivo otra vez para revisarlo.', 422);
         }
 
-        $creados = $this->servicio->importar($filas);
+        $limiteOriginal = (int) ini_get('max_execution_time');
+        if ($limiteOriginal > 0 && $limiteOriginal < 120) {
+            set_time_limit(120);
+        }
+
+        try {
+            $creados = $this->servicio->importar($filas);
+        } finally {
+            if ($limiteOriginal > 0 && $limiteOriginal < 120) {
+                set_time_limit($limiteOriginal);
+            }
+        }
 
         Cache::forget($this->llave($token));
 
