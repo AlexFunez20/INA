@@ -133,6 +133,11 @@ class CatalogoMantenimientoController extends Controller
         $reglas = ['nombre' => ['required', 'string', 'max:100']];
         $mensajes = ['nombre.unique' => 'Ya existe un registro con ese nombre.'];
 
+        if ($catalogo === 'municipios') {
+            $reglas['nombre'][] = 'not_regex:/\p{N}/u';
+            $mensajes['nombre.not_regex'] = 'El nombre del municipio no puede contener números.';
+        }
+
         if ($catalogo === 'aldeas') {
             $reglas['municipio_id'] = ['required', 'integer', 'exists:municipios,id'];
             $unico = $unico->where('municipio_id', $request->input('municipio_id'));

@@ -1174,7 +1174,7 @@ watch(busy, loading => {
             <section v-else-if="page === 'municipios'" class="card monthly-register">
                 <h2>Municipios registrados</h2>
                 <form v-if="actionPanel === 'municipio'" class="filters" @submit.prevent="saveAction">
-                    <label>Nombre del municipio<input v-model.trim="newMunicipality" maxlength="150" required></label>
+                    <label>Nombre del municipio<input v-model.trim="newMunicipality" maxlength="100" pattern="[^\p{N}]+" title="El nombre del municipio no puede contener números." required></label>
                     <button class="primary" :disabled="busy || preview">Guardar</button>
                     <button type="button" class="link" @click="actionPanel = ''">Cancelar</button>
                 </form>

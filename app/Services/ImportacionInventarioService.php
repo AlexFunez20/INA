@@ -666,6 +666,8 @@ class ImportacionInventarioService
         if ($municipio === null) {
             $municipio = 'Sin municipio asignado';
             $avisos[] = 'Falta el municipio. Se guardará como Sin municipio asignado.';
+        } elseif (preg_match('/\p{N}/u', $municipio)) {
+            $fallas[] = 'El nombre del municipio no puede contener números.';
         }
 
         $identidad = $this->texto($get('identidad'));
