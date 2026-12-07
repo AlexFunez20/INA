@@ -54,9 +54,7 @@ class LibroDiarioController extends Controller
         $historicos = AnexoInventarioExcel::recibos($filtros);
         if ($historicos->isNotEmpty()) {
             $actuales = $base->with('orden.titulo.beneficiario')->get();
-            $numeros = Abono::libroDiario([])->whereIn('numero_recibo', $historicos->pluck('numero_recibo'))
-                ->pluck('numero_recibo')->map(fn ($numero) => (string) $numero)->flip();
-            $historicos = $historicos->reject(fn ($recibo) => $numeros->has($recibo['numero_recibo']));
+            $historicos = AnexoInventarioExcel::excluirRecibosCoincidentes($historicos);
             foreach ($historicos as $recibo) {
                 if ($recibo['nulo']) {
                     $totales['anulados']++;

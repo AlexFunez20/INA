@@ -43,6 +43,13 @@ class MovimientoInventarioTest extends TestCase
         ];
         $this->postJson('/api/v1/inventario/entregas', $entrega + ['fecha' => '2026-11-27'])
             ->assertUnprocessable();
+        $titulo->update(['valor_tierra' => 500]);
+        foreach (['entregas', 'entregas-pagadas'] as $ruta) {
+            $this->postJson('/api/v1/inventario/'.$ruta, $entrega + ['fecha' => '2026-11-30'])
+                ->assertUnprocessable()->assertJsonValidationErrors('titulos');
+        }
+        $titulo->update(['valor_tierra' => 0]);
+
         $this->postJson('/api/v1/inventario/entregas', $entrega + ['fecha' => '2026-11-30'])
             ->assertCreated();
         $this->assertSame(Titulo::ESTADO_ENTREGADO, $titulo->refresh()->estado);

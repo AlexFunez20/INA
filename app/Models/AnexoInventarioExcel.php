@@ -25,6 +25,28 @@ class AnexoInventarioExcel extends Model
             ->flatMap(fn (self $anexo) => $anexo->filas);
     }
 
+    public static function excluirRecibosCoincidentes(Collection $recibos): Collection
+    {
+        $actuales = Abono::libroDiario([])->whereIn('numero_recibo', $recibos->pluck('numero_recibo'))
+            ->with('orden.titulo.beneficiario')->get()->groupBy('numero_recibo');
+
+        return $recibos->reject(fn (array $recibo) => $actuales->get($recibo['numero_recibo'], collect())
+            ->contains(function (Abono $abono) use ($recibo): bool {
+                $beneficiario = $abono->orden?->titulo?->beneficiario;
+                if ($recibo['fecha'] === null || $abono->fecha?->toDateString() !== $recibo['fecha']
+                    || $recibo['total'] === null || OrdenIngreso::centavos($abono->monto) !== OrdenIngreso::centavos($recibo['total'])
+                    || $recibo['estado'] !== $abono->estado) {
+                    return false;
+                }
+
+                if (filled($recibo['identidad'])) {
+                    return in_array($recibo['identidad'], [$beneficiario?->identidad, $beneficiario?->rtn], true);
+                }
+
+                return mb_strtolower(trim($recibo['beneficiario'])) === mb_strtolower(trim($beneficiario?->nombre ?? ''));
+            }));
+    }
+
     public static function recibos(array $filtros): Collection
     {
         $buscar = mb_strtolower(trim($filtros['buscar'] ?? ''));

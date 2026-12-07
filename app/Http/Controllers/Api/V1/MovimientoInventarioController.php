@@ -33,7 +33,7 @@ class MovimientoInventarioController extends Controller
     {
         $request->merge(['responsable' => mb_substr($request->user()->name, 0, 150)]);
 
-        return $this->registrar($request, MovimientoInventario::ENTREGA, 'destino', soloPagados: true);
+        return $this->registrar($request, MovimientoInventario::ENTREGA, 'destino');
     }
 
     public function index(Request $request, HistorialMovimientosService $historial): JsonResponse
@@ -52,7 +52,7 @@ class MovimientoInventarioController extends Controller
         );
     }
 
-    private function registrar(Request $request, string $tipo, string $campoLugar, bool $soloPagados = false): JsonResponse
+    private function registrar(Request $request, string $tipo, string $campoLugar): JsonResponse
     {
         $datos = $request->validate([
             'titulos' => ['required', 'array', 'list', 'min:1', 'max:500'],
@@ -63,7 +63,7 @@ class MovimientoInventarioController extends Controller
             'observaciones' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $movimientos = DB::transaction(function () use ($datos, $tipo, $campoLugar, $soloPagados) {
+        $movimientos = DB::transaction(function () use ($datos, $tipo, $campoLugar) {
             $titulos = Titulo::whereKey(array_map('intval', $datos['titulos']))
                 ->orderBy('id')->lockForUpdate()->get();
 
@@ -91,8 +91,7 @@ class MovimientoInventarioController extends Controller
                     ]);
                 }
 
-                if ($soloPagados && ($titulo->estado !== Titulo::ESTADO_PAGADO_NO_ENTREGADO
-                    || $titulo->estadoSegunPago() !== Titulo::ESTADO_PAGADO_NO_ENTREGADO)) {
+                if ($entrega && ! $titulo->puedeEntregarseSinSaldo()) {
                     throw ValidationException::withMessages([
                         'titulos' => "El expediente {$titulo->expediente} debe estar totalmente pagado para entregarse.",
                     ]);

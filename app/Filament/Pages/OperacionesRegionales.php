@@ -244,7 +244,9 @@ class OperacionesRegionales extends Page
             return $query->where('estado', Titulo::ESTADO_PAGADO_NO_ENTREGADO);
         }
         if ($indicador === 'saldo') {
-            return $query->whereHas('ordenIngresoVigente', fn (Builder $orden) => $this->ordenesConSaldo($orden));
+            return $query->where(fn (Builder $titulos) => $titulos
+                ->whereHas('ordenIngresoVigente', fn (Builder $orden) => $this->ordenesConSaldo($orden))
+                ->orWhere(fn (Builder $sinOrden) => $sinOrden->pendientesSinOrden()));
         }
         abort_unless(in_array($indicador, ['recibidos', 'entregados'], true), 404);
         $mes = now('America/Tegucigalpa')->startOfMonth();
@@ -273,15 +275,14 @@ class OperacionesRegionales extends Page
         $operadores = $this->seccion === 'relevo'
             ? User::where('rol', 'operador_regional')->where('activo', true)->orderBy('name')->get()
             : collect();
-        $comparacion = $this->seccion === 'comparacion' ? $regionales->map(function (Regional $regional): array {
+        $deuda = app(\App\Http\Controllers\Api\V1\DeudaController::class);
+        $comparacion = $this->seccion === 'comparacion' ? $regionales->map(function (Regional $regional) use ($deuda): array {
             $base = Titulo::where('titulos.regional_id', $regional->id);
             $datos = [];
             foreach (array_keys(self::INDICADORES) as $indicador) {
                 $consulta = $this->aplicarIndicador(clone $base, $indicador);
                 $datos[$indicador] = $indicador === 'saldo'
-                    ? OrdenIngreso::aMonto($consulta->with(['ordenIngresoVigente' => fn ($orden) => $orden->withSum([
-                        'abonos as total_abonado' => fn ($abonos) => $abonos->where('estado', Abono::ESTADO_ACTIVO),
-                    ], 'monto')])->get()->sum(fn (Titulo $titulo) => OrdenIngreso::centavos($titulo->ordenIngresoVigente?->saldo())))
+                    ? $deuda->saldoCartera($deuda->calcular($regional->id)['deuda'], $regional->id)
                     : $consulta->count();
             }
 

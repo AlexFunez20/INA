@@ -192,13 +192,8 @@ class LibroInventarioIna implements WithMultipleSheets
                 (float) $abono->monto, $beneficiario?->telefono, $nota];
         }
 
-        $historicos = AnexoInventarioExcel::recibos($this->fechas);
-        $numeros = Abono::libroDiario([])->whereIn('numero_recibo', $historicos->pluck('numero_recibo'))
-            ->pluck('numero_recibo')->map(fn ($numero) => (string) $numero)->flip();
+        $historicos = AnexoInventarioExcel::excluirRecibosCoincidentes(AnexoInventarioExcel::recibos($this->fechas));
         foreach ($historicos as $recibo) {
-            if ($numeros->has($recibo['numero_recibo'])) {
-                continue;
-            }
             yield [++$i, $recibo['fecha'] === null ? null : $this->fecha(Carbon::parse($recibo['fecha'])),
                 $recibo['numero_recibo'], $recibo['beneficiario'], $recibo['identidad'], $recibo['area_has'],
                 $recibo['valor_tierra'], $recibo['gastos_admon'], $recibo['otros_ingresos'], $recibo['total'],

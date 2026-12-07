@@ -100,6 +100,26 @@ class OrdenesAbonosTest extends TestCase
             ->assertJsonPath('data.abonos.1.saldo_despues', '0.00');
     }
 
+    public function test_libro_diario_conserva_un_recibo_historico_distinto_con_el_mismo_numero(): void
+    {
+        [, $orden] = $this->crearOrden($this->titulo());
+        $this->postJson("/api/v1/ordenes-ingreso/{$orden}/abonos", [
+            'numero_recibo' => 'R-1', 'fecha' => '2026-11-29', 'valor_tierra' => 400,
+        ])->assertCreated();
+        $titulo = \App\Models\OrdenIngreso::findOrFail($orden)->titulo;
+        $nombre = $titulo->beneficiario->nombre;
+        $importador = app(\App\Services\ImportacionInventarioService::class);
+        $datos = $importador->analizar([], complementos: ['libro_diario' => [
+            ...array_fill(0, 4, []),
+            [1, '2026-11-29', 'R-1', $nombre, null, null, 400, 0, 0, 400],
+            [2, '2025-11-29', 'R-1', $nombre, null, null, 150, 0, 0, 150],
+        ]]);
+        $importador->importar($datos['filas']);
+
+        $this->getJson('/api/v1/libro-diario?buscar=R-1')->assertOk()->assertJsonCount(2, 'data')
+            ->assertJsonPath('data.0.estado_cobro', 'historico')->assertJsonPath('totales.total', '550.00');
+    }
+
     public function test_no_deja_abonar_mas_de_lo_que_falta_ni_sobre_orden_pagada(): void
     {
         [, $id] = $this->crearOrden($this->titulo());

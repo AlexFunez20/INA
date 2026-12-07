@@ -518,6 +518,21 @@ class ImportacionInventarioTest extends TestCase
 
     /* ---------- Archivo .xlsx real (necesita maatwebsite/excel) ---------- */
 
+    public function test_rechaza_excel_que_supera_el_limite_de_columnas(): void
+    {
+        $libro = new \PhpOffice\PhpSpreadsheet\Spreadsheet();
+        $libro->getActiveSheet()->setTitle('INVENTARIO')->setCellValue([513, 1], 'Fuera de rango');
+        $ruta = tempnam(sys_get_temp_dir(), 'ina');
+        try {
+            (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($libro))->save($ruta);
+            $archivo = new UploadedFile($ruta, 'inventario.xlsx', self::XLSX, null, true);
+            $this->post('/api/v1/importaciones/inventario/previsualizar', ['archivo' => $archivo], ['Accept' => 'application/json'])
+                ->assertUnprocessable()->assertJsonPath('message', 'El libro excede el límite de hojas, filas o celdas permitido.');
+        } finally {
+            unlink($ruta);
+        }
+    }
+
     public function test_lee_un_xlsx_real_y_lo_importa(): void
     {
         if (! LectorExcel::disponible()) {

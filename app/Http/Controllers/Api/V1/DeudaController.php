@@ -22,7 +22,22 @@ class DeudaController extends Controller
      */
     public function total(): JsonResponse
     {
+        return $this->success($this->calcular());
+    }
+
+    public function saldoCartera(array $deuda, ?int $regional = null): string
+    {
+        $sinOrden = \App\Models\Titulo::query()->pendientesSinOrden()
+            ->when($regional !== null, fn ($query) => $query->where('regional_id', $regional))
+            ->toBase()->selectRaw('COALESCE(SUM(valor_tierra + gastos_admon), 0) AS saldo')->first()->saldo;
+
+        return OrdenIngreso::aMonto(OrdenIngreso::centavos($deuda['total']) + OrdenIngreso::centavos($sinOrden));
+    }
+
+    public function calcular(?int $regional = null): array
+    {
         $ordenes = OrdenIngreso::where('estado', '!=', OrdenIngreso::ESTADO_ANULADA)
+            ->when($regional !== null, fn ($q) => $q->whereHas('titulo', fn ($t) => $t->where('regional_id', $regional)))
             ->toBase()
             ->selectRaw('COUNT(*) as cantidad,
                          COALESCE(SUM(valor_tierra),0) as valor_tierra,
@@ -31,7 +46,8 @@ class DeudaController extends Controller
             ->first();
 
         $abonos = Abono::where('estado', Abono::ESTADO_ACTIVO)
-            ->whereHas('orden', fn ($q) => $q->where('estado', '!=', OrdenIngreso::ESTADO_ANULADA))
+            ->whereHas('orden', fn ($q) => $q->where('estado', '!=', OrdenIngreso::ESTADO_ANULADA)
+                ->when($regional !== null, fn ($orden) => $orden->whereHas('titulo', fn ($t) => $t->where('regional_id', $regional))))
             ->toBase()
             ->selectRaw('COALESCE(SUM(valor_tierra),0) as valor_tierra,
                          COALESCE(SUM(gastos_admon),0) as gastos_admon,
@@ -52,14 +68,14 @@ class DeudaController extends Controller
         $formato = fn (array $v) => collect($v)->map(fn ($x) => OrdenIngreso::aMonto($x))->all()
             + ['total' => OrdenIngreso::aMonto(array_sum($v))];
 
-        return $this->success([
+        return [
             'ordenes_vigentes' => (int) $ordenes->cantidad,
             'facturado' => $formato($facturado),
             'abonado' => $formato($abonado),
             'deuda' => $formato($deuda) + [
                     'total_sin_otros_ingresos' => OrdenIngreso::aMonto($deuda['valor_tierra'] + $deuda['gastos_admon']),
                 ],
-        ]);
+        ];
     }
 
     /** Deuda separada por municipio (salen los 8, aunque no tengan órdenes). */

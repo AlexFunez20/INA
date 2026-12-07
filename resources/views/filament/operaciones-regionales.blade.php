@@ -103,7 +103,7 @@
                         'N.º del título' => $detalle->numero, 'Fecha de registro INA' => $detalle->ina_fecha?->format('d/m/Y'),
                         'Estado' => ucfirst(str_replace('_', ' ', $detalle->estado)),
                         'Orden de ingreso' => $detalle->ordenIngresoVigente?->numero,
-                        'Monto pendiente' => $detalle->ordenIngresoVigente ? 'L '.number_format((float) $detalle->ordenIngresoVigente->saldo(), 2) : null,
+                        'Monto pendiente' => 'L '.number_format((float) ($detalle->ordenIngresoVigente?->saldo() ?? $detalle->total), 2),
                     ] as $label => $valor)
                         <div><dt class="font-semibold">{{ $label }}</dt><dd>{{ $valor ?? '—' }}</dd></div>
                     @endforeach

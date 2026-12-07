@@ -50,7 +50,11 @@ class LectorExcel
     {
         try {
             $libro = $this->abrir($ruta);
-        } catch (RuntimeException) {
+        } catch (RuntimeException $error) {
+            if ($error->getCode() === 422) {
+                throw $error;
+            }
+
             return [];
         }
 
@@ -125,12 +129,42 @@ class LectorExcel
         }
 
         try {
-            $lector = IOFactory::createReaderForFile($ruta);
+            $this->validarTamanoDescomprimido($ruta);
+            $lector = IOFactory::createReaderForFile($ruta, ['Xls', 'Xlsx']);
+            $hojas = $lector->listWorksheetInfo($ruta);
+            $celdas = array_sum(array_map(fn (array $hoja) => $hoja['totalRows'] * $hoja['totalColumns'], $hojas));
+            if (count($hojas) > 30 || $celdas > 2500000
+                || array_filter($hojas, fn (array $hoja) => $hoja['totalRows'] > 15000 || $hoja['totalColumns'] > 512)) {
+                throw new RuntimeException('El libro excede el límite de hojas, filas o celdas permitido.', 422);
+            }
             $lector->setReadDataOnly(true);
 
             return $lector->load($ruta);
-        } catch (\Throwable) {
+        } catch (\Throwable $error) {
+            if ($error instanceof RuntimeException && $error->getCode() === 422) {
+                throw $error;
+            }
             throw new RuntimeException('No se pudo leer el archivo. Verifica que sea un libro de Excel (.xlsx o .xls) sin contraseña.');
         }
     }
+    private function validarTamanoDescomprimido(string $ruta): void
+    {
+        $zip = new \ZipArchive;
+        if ($zip->open($ruta, \ZipArchive::RDONLY) !== true) {
+            return;
+        }
+
+        try {
+            $bytes = 0;
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $bytes += $zip->statIndex($i)['size'];
+            }
+            if ($zip->numFiles > 1000 || $bytes > 32 * 1024 * 1024) {
+                throw new RuntimeException('El tamaño descomprimido del Excel excede el límite permitido.', 422);
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
 }

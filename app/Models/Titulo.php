@@ -102,6 +102,23 @@ class Titulo extends Model
      * Guarda el estado según el pago. Solo toca los títulos que están en las oficinas: uno que está en el IP,
      * entregado o anulado conserva su estado (el del IP se resuelve al registrar el retorno).
      */
+    public function puedeEntregarseSinSaldo(): bool
+    {
+        $orden = $this->ordenIngresoVigente;
+        if ($orden) {
+            return $orden->estado === OrdenIngreso::ESTADO_PAGADA && OrdenIngreso::centavos($orden->saldo()) === 0;
+        }
+
+        return $this->total === 0.0 || ($this->importado_inventario && $this->estado === self::ESTADO_PAGADO_NO_ENTREGADO);
+    }
+
+    public function scopePendientesSinOrden(Builder $query): Builder
+    {
+        return $query->whereIn('estado', [self::ESTADO_EN_EXISTENCIA, self::ESTADO_EN_IP])
+            ->whereDoesntHave('ordenIngresoVigente')
+            ->whereRaw('valor_tierra + gastos_admon > 0');
+    }
+
     public function sincronizarEstadoPago(): void
     {
         if (! in_array($this->estado, [self::ESTADO_EN_EXISTENCIA, self::ESTADO_PAGADO_NO_ENTREGADO], true)) {

@@ -35,12 +35,12 @@ class ImportacionController extends Controller
 
         try {
             [$filas, $nombreHoja] = $this->lector->leerHoja($request->file('archivo')->getRealPath(), $hoja);
+            $complementos = $request->filled('hoja') ? [] : $this->lector->complementosInventario($request->file('archivo')->getRealPath());
         } catch (RuntimeException $e) {
             return $this->error($e->getMessage(), 422);
         }
 
         $prueba = app()->environment('local') && $request->boolean('modo_prueba');
-        $complementos = $request->filled('hoja') ? [] : $this->lector->complementosInventario($request->file('archivo')->getRealPath());
         $analisis = $this->servicio->analizar($filas, $nombreHoja, $prueba, $complementos);
         $resultado = $analisis['resultado'];
 
