@@ -113,8 +113,10 @@ class Titulo extends Model
         $saldo = $this->total;
         $original = $importado['a_pagar'] ?? $orden?->total ?? $saldo;
         $cuotas = $importado['cuotas'] ?? $orden?->num_cuotas;
-        $dias = $this->ina_fecha && $this->fecha_emision
-            ? (int) $this->fecha_emision->diff($this->ina_fecha)->format('%r%a')
+        $fechaAlExcel = $importado['fecha_al_excel'] ?? null;
+        $corte = $this->ina_fecha ?? ($fechaAlExcel ? \Illuminate\Support\Carbon::parse($fechaAlExcel) : null);
+        $dias = $corte && $this->fecha_emision
+            ? (int) $this->fecha_emision->diff($corte)->format('%r%a')
             : null;
 
         return [
@@ -124,7 +126,8 @@ class Titulo extends Model
             'gastos' => (float) $this->gastos_admon,
             'saldo' => $saldo,
             'pagado' => $importado['pagado'] ?? $orden?->totalAbonado(),
-            'corte' => $this->ina_fecha,
+            'corte' => $corte,
+            'corte_historico' => $corte !== null && $this->ina_fecha === null,
             'dias' => $dias,
             'anios' => $dias === null ? null : $dias / 360,
             'cuota' => $cuotas > 0 ? round((float) $original / $cuotas, 2) : null,

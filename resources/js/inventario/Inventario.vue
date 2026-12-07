@@ -1116,6 +1116,9 @@ watch(busy, loading => {
                         <td v-if="page === 'empresas'">{{ ((pager?.current_page ?? 1) - 1) * (pager?.per_page ?? 25) + index + 1 }}</td>
                         <td v-for="[key] in columns" :key="key">
                             <button v-if="page === 'diario' && key === 'numero_recibo'" class="link" @click="receipt = item">{{ item[key] }}</button>
+                            <template v-else-if="page === 'empresas' && key === 'corte' && item.corte_historico">
+                                {{ item.corte }} <small>(corte Excel)</small>
+                            </template>
                             <button v-else-if="['tegus', 'empresas'].includes(page) && key === 'expediente'" type="button" class="link" :disabled="busy" @click="openRecord({ id: item.titulo_id ?? item.id })">{{ item[key] }}</button>
                             <template v-else-if="page === 'diario' && key === 'estado_cobro'">{{ { activo: 'Activo', pagado: 'Pagado', anulado: 'Anulado' }[item[key]] }}</template>
                             <template v-else>{{ ['total', 'saldo', 'original', 'tierra', 'gastos', 'pagado', 'cuota', 'mora'].includes(key) ? money(item[key]) : item[key] ?? '—' }}</template>

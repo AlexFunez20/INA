@@ -258,6 +258,11 @@ class ImportacionInventarioService
             $expediente = $this->clave($codigo);
             $metadatos[$expediente]['empresa'] = true;
             if ($ingresoEmpresa === null) {
+                $fallasFecha = [];
+                $fechaAl = $this->fecha($fila[20] ?? null, 'Fecha AL', $fallasFecha);
+                if ($fechaAl !== null) {
+                    $metadatos[$expediente]['cartera']['fecha_al_excel'] ??= $fechaAl;
+                }
                 foreach (['a_pagar' => 8, 'cuotas' => 9, 'pagado' => 19] as $campo => $columna) {
                     $celda = $fila[$columna] ?? null;
                     if ($this->texto($celda) === null) {
