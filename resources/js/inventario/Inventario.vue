@@ -147,7 +147,7 @@ const diary = reactive({ desde: '', hasta: '', buscar: '' });
 const dayTotals = ref(null);
 const vistaIp = ref('envios');
 const vistasIp = {
-    envios: { label: 'Mover al inventario', campos: [['municipio', 'Municipio'], ['referencia', 'Referencia'],
+    envios: { label: 'Envío al IP', campos: [['municipio', 'Municipio'], ['referencia', 'Referencia'],
         ['responsable', 'Responsable'], ['fecha_envio', 'Fecha de envío'], ['dias_en_ip', 'Días en el IP']] },
     titulo: { label: 'Datos del título', campos: [['numero', 'N.º'], ['identidad', 'Identidad'], ['municipio', 'Municipio'],
         ['aldea', 'Aldea'], ['ubicacion_fisica', 'Ubicación física'], ['area_has', 'Área (ha)'],
