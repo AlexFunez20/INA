@@ -196,8 +196,8 @@ onMounted(async () => {
                         </template>
                     </template>
                     <template v-if="resetting || !editing">
-                        <label>Contraseña<input v-model="form.password" type="password" autocomplete="new-password" minlength="8" required></label>
-                        <label>Confirmar contraseña<input v-model="form.password_confirmation" type="password" autocomplete="new-password" minlength="8" required></label>
+                        <label>Contraseña<input v-model="form.password" type="password" autocomplete="new-password" :minlength="form.rol === 'administrador_general' ? 6 : 4" required></label>
+                        <label>Confirmar contraseña<input v-model="form.password_confirmation" type="password" autocomplete="new-password" :minlength="form.rol === 'administrador_general' ? 6 : 4" required></label>
                     </template>
                 </template>
             </div>

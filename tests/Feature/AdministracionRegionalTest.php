@@ -18,6 +18,25 @@ class AdministracionRegionalTest extends TestCase
 
     protected bool $autenticado = false;
 
+    public function test_longitud_minima_de_password_depende_del_rol(): void
+    {
+        $admin = User::factory()->create();
+        $regional = Regional::create(['nombre' => 'Regional de prueba']);
+        $this->actingAs($admin, 'web');
+        $ruta = '/api/v1/administracion/usuarios';
+
+        foreach (['operador_regional' => 4, 'administrador_regional' => 4, 'administrador_general' => 6] as $rol => $minimo) {
+            $datos = ['name' => 'Cuenta de prueba', 'email' => $rol.'@example.org', 'rol' => $rol,
+                'regional_id' => $regional->id, 'activo' => true];
+            $corta = str_repeat('x', $minimo - 1);
+            $valida = str_repeat('x', $minimo);
+            $this->postJson($ruta, $datos + ['password' => $corta, 'password_confirmation' => $corta])
+                ->assertUnprocessable()->assertJsonValidationErrors('password');
+            $this->postJson($ruta, $datos + ['password' => $valida, 'password_confirmation' => $valida])
+                ->assertCreated();
+        }
+    }
+
     public function test_solo_puede_dar_de_baja_al_administrador_si_hay_reemplazo_activo(): void
     {
         $admin = User::factory()->create(['password' => 'ClaveDePrueba123']);

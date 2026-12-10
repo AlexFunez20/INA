@@ -17,8 +17,8 @@ class AdministradoraSeeder extends Seeder
             return;
         }
 
-        if ($produccion && (! is_string($password) || strlen(trim($password)) < 12)) {
-            $this->command?->warn('Configurá ADMIN_PASSWORD con al menos 12 caracteres para crear la cuenta administrativa.');
+        if ($produccion && (! is_string($password) || mb_strlen(trim($password)) < 6)) {
+            $this->command?->warn('Configurá ADMIN_PASSWORD con al menos 6 caracteres para crear la cuenta administrativa.');
 
             return;
         }

@@ -839,8 +839,8 @@ watch(busy, loading => {
             <h2>Cambiá tu contraseña</h2>
             <p>Elegí una contraseña nueva para entrar al panel.</p>
             <label>Contraseña temporal<input v-model="cambioPassword.password_actual" type="password" autocomplete="current-password" required></label>
-            <label>Contraseña nueva<input v-model="cambioPassword.password" type="password" autocomplete="new-password" minlength="8" required></label>
-            <label>Confirmá la contraseña nueva<input v-model="cambioPassword.password_confirmation" type="password" autocomplete="new-password" minlength="8" required></label>
+            <label>Contraseña nueva<input v-model="cambioPassword.password" type="password" autocomplete="new-password" :minlength="session.rol === 'administrador_general' ? 6 : 4" required></label>
+            <label>Confirmá la contraseña nueva<input v-model="cambioPassword.password_confirmation" type="password" autocomplete="new-password" :minlength="session.rol === 'administrador_general' ? 6 : 4" required></label>
             <button class="primary" :disabled="busy">Cambiar contraseña</button>
             <button type="button" class="link" :disabled="busy" @click="signOut">Cerrar sesión</button>
             <p v-if="error" class="error" role="alert">{{ error }}</p>
